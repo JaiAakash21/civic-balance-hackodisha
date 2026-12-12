@@ -3,13 +3,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BarChart3,
-  BookOpen,
   CheckCircle2,
-  Database,
-  Home,
   Info,
-  Landmark,
-  ShieldCheck,
 } from "lucide-react";
 import type {
   DataSourceMode,
@@ -34,10 +29,7 @@ function isAbortError(error: unknown): boolean {
   );
 }
 
-type NavTab = "dashboard" | "about" | "methodology" | "data";
-
 export function CivicBalanceDashboard() {
-  const [activeNav, setActiveNav] = useState<NavTab>("dashboard");
   const [inputValue, setInputValue] = useState<string>(
     String(DEFAULT_BUDGET_RUPEES)
   );
@@ -203,73 +195,7 @@ export function CivicBalanceDashboard() {
       : null;
 
   return (
-    <div className="flex min-h-screen bg-[#eef2f6] text-slate-900">
-      {/* Left Sidebar */}
-      <aside className="hidden w-56 shrink-0 flex-col justify-between bg-[#1b314d] text-white lg:flex">
-        <div>
-          <div className="flex flex-col items-center border-b border-white/10 px-4 py-6 text-center">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10">
-              <Landmark className="h-6 w-6 text-white" aria-hidden="true" />
-            </div>
-            <p className="mt-2.5 text-sm font-extrabold tracking-wide text-white">
-              CIVIC-BALANCE
-            </p>
-            <p className="mt-0.5 text-[11px] leading-snug text-slate-300">
-              Smarter Decisions.
-              <br />A Safer City.
-            </p>
-          </div>
-
-          <nav aria-label="Primary" className="mt-4 space-y-1 px-3">
-            {[
-              { id: "dashboard" as const, label: "Dashboard", icon: Home },
-              { id: "about" as const, label: "About", icon: Info },
-              {
-                id: "methodology" as const,
-                label: "Methodology",
-                icon: BookOpen,
-              },
-              { id: "data" as const, label: "Data Info", icon: Database },
-            ].map((item) => {
-              const Icon = item.icon;
-              const isActive = activeNav === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveNav(item.id)}
-                  className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition ${
-                    isActive
-                      ? "bg-[#2b4c77] text-white shadow-xs"
-                      : "text-slate-300 hover:bg-white/10 hover:text-white"
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className="p-4">
-          <div className="rounded-xl border border-white/10 bg-white/5 p-3.5 text-xs">
-            <div className="flex items-center gap-1.5 font-semibold text-emerald-300">
-              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-              <span>Synthetic Data</span>
-            </div>
-            <p className="mt-1 text-[11px] text-slate-300">
-              for HackOdisha 6.0
-            </p>
-            {simulation ? (
-              <p className="mt-1.5 font-mono text-[10px] text-slate-400">
-                {simulation.dataset_version}
-              </p>
-            ) : null}
-          </div>
-        </div>
-      </aside>
-
+    <div className="flex min-h-screen flex-col bg-[#eef2f6] text-slate-900">
       {/* Main Content Shell */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Hero Banner */}
@@ -320,65 +246,6 @@ export function CivicBalanceDashboard() {
                 labeled synthetic sample data for reproducible demonstration.
               </p>
             </div>
-          ) : null}
-
-          {activeNav === "about" ? (
-            <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="text-lg font-bold text-[#12284c]">
-                About CIVIC-BALANCE
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-slate-700">
-                When a municipality has a fixed flood-mitigation budget and more
-                ward proposals than it can fund, prioritizing by complaint volume
-                alone can overlook urgent flood risks in less vocal wards.
-                CIVIC-BALANCE compares complaint-driven and evidence-weighted
-                allocations side by side with transparent exclusion trade-offs.
-              </p>
-            </section>
-          ) : activeNav === "methodology" ? (
-            <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="text-lg font-bold text-[#12284c]">
-                Scoring &amp; Allocation Methodology
-              </h2>
-              <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-slate-700">
-                <li>
-                  <strong>Requests Policy:</strong> Maximizes total resident
-                  request count within budget.
-                </li>
-                <li>
-                  <strong>Need Policy:</strong> Maximizes{" "}
-                  <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">
-                    10 × severity + 6 × households affected + 4 × prior
-                    investment gap
-                  </code>{" "}
-                  (max 100 per proposal).
-                </li>
-                <li>
-                  <strong>Exclusion Explanations:</strong> For any excluded
-                  proposal that fits individually, computes the best feasible
-                  plan including it and reports the exact score trade-off.
-                </li>
-              </ul>
-            </section>
-          ) : activeNav === "data" ? (
-            <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="text-lg font-bold text-[#12284c]">
-                Dataset &amp; API Status
-              </h2>
-              <p className="mt-2 text-sm text-slate-700">
-                Active dataset version:{" "}
-                <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">
-                  {simulation?.dataset_version ?? "loading..."}
-                </code>{" "}
-                · Source:{" "}
-                <strong>
-                  {dataSource === "api"
-                    ? "FastAPI Backend (/api/*)"
-                    : "Synthetic Sample Fixture Fallback"}
-                </strong>
-                .
-              </p>
-            </section>
           ) : null}
 
           <BudgetControl
