@@ -89,7 +89,7 @@ describe("CivicBalanceDashboard", () => {
 
     render(<CivicBalanceDashboard />);
 
-    await screen.findByText("144");
+    await screen.findAllByText("144");
 
     // Switch to ₹7 lakh
     fireEvent.click(screen.getByRole("button", { name: "₹7 lakh" }));
@@ -133,7 +133,7 @@ describe("CivicBalanceDashboard", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     render(<CivicBalanceDashboard />);
-    await screen.findByText("144");
+    await screen.findAllByText("144");
 
     const callsBeforeValidation = fetchMock.mock.calls.length;
     const input = screen.getByLabelText("Budget in rupees");
@@ -232,7 +232,7 @@ describe("CivicBalanceDashboard", () => {
     shouldFail = false;
     fireEvent.click(screen.getByRole("button", { name: /Retry/i }));
 
-    expect(await screen.findByText("144")).toBeInTheDocument();
+    expect((await screen.findAllByText("144")).length).toBeGreaterThan(0);
   });
 
   it("ignores stale API responses when a newer budget request completes first", async () => {
@@ -260,7 +260,7 @@ describe("CivicBalanceDashboard", () => {
     );
 
     render(<CivicBalanceDashboard />);
-    await screen.findByText("144");
+    await screen.findAllByText("144");
 
     // Trigger slow ₹7 lakh request
     fireEvent.click(screen.getByRole("button", { name: "₹7 lakh" }));

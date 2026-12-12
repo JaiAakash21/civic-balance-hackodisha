@@ -173,56 +173,58 @@ export function CivicBalanceDashboard() {
   const isSynthetic = simulation?.synthetic_data ?? true;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white">
+    <div className="min-h-screen bg-[#f4f6f9] text-slate-950">
+      <header className="border-b border-slate-800 bg-[#0b1220] text-white">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-700 text-white">
               <Scale className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-bold tracking-tight text-slate-900">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-xl font-bold tracking-tight text-white">
                   CIVIC-BALANCE
                 </h1>
-                <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                <span className="rounded bg-slate-800 px-2 py-0.5 text-xs font-medium text-slate-200">
                   Municipal Flood Budget Simulator
                 </span>
               </div>
-              <p className="text-sm text-slate-600">
+              <p className="text-xs text-slate-300 sm:text-sm">
                 Compare complaint-driven and evidence-weighted ward allocations
                 side by side.
               </p>
             </div>
           </div>
 
-          <div className="text-xs text-slate-500">
+          <div className="text-xs font-medium text-slate-400">
             HackOdisha 6.0 · GoodFellas
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-        {isSynthetic ? (
-          <div
-            role="note"
-            className="flex items-start gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/80 px-4 py-3 text-xs text-indigo-950 sm:text-sm"
-          >
+      {isSynthetic ? (
+        <div
+          role="note"
+          className="border-b border-blue-200 bg-blue-50/90 text-blue-950"
+        >
+          <div className="mx-auto flex max-w-7xl items-start gap-2.5 px-4 py-2.5 text-xs sm:px-6 lg:px-8">
             <Info
-              className="mt-0.5 h-4 w-4 shrink-0 text-indigo-700"
+              className="mt-0.5 h-4 w-4 shrink-0 text-blue-700"
               aria-hidden="true"
             />
             <p>
               <strong className="font-semibold">
                 Synthetic Data Disclaimer:
               </strong>{" "}
-              The proposals, complaint counts, severity ratings, and evidence
-              notes shown in this simulator are labeled synthetic sample data
-              for reproducible demonstration—not live municipal records.
+              Proposals, complaint counts, severity ratings, and evidence notes
+              are labeled synthetic sample data for reproducible demonstration —
+              not live municipal records.
             </p>
           </div>
-        ) : null}
+        </div>
+      ) : null}
 
+      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         <BudgetControl
           inputValue={inputValue}
           activeBudget={activeBudget}
@@ -236,7 +238,7 @@ export function CivicBalanceDashboard() {
         {apiError ? (
           <ErrorState
             message={apiError}
-            onRetry={() => void runSimulation(activeBudget, projects.length === 0)}
+            onRetry={() => runSimulation(activeBudget, projects.length === 0)}
           />
         ) : null}
 
