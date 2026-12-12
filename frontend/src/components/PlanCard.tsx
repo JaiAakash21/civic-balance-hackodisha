@@ -1,8 +1,7 @@
 import React from "react";
+import { CheckCircle2, Coins, ShieldCheck, Users } from "lucide-react";
 import type { AllocationPlan, PolicyKind, Project } from "@/types/civic";
 import { formatRupees } from "@/lib/formatting";
-import { ProjectCard } from "@/components/ProjectCard";
-import { ExclusionExplanation } from "@/components/ExclusionExplanation";
 
 interface PlanCardProps {
   title: string;
@@ -23,19 +22,10 @@ export function PlanCard({
   projectsById,
   onInspectEvidence,
 }: PlanCardProps) {
-  const unitLabel = policyKind === "need" ? "need pts" : "requests";
-  const utilizationPct =
-    budgetRupees > 0
-      ? Math.min(100, Math.round((plan.spent_rupees / budgetRupees) * 100))
-      : 0;
-
-  const topRule =
-    policyKind === "need" ? "border-t-emerald-700" : "border-t-blue-700";
-  const barColor = policyKind === "need" ? "bg-emerald-700" : "bg-blue-700";
-  const policyTagClasses =
-    policyKind === "need"
-      ? "bg-emerald-50 text-emerald-900 border-emerald-200"
-      : "bg-blue-50 text-blue-900 border-blue-200";
+  const isNeed = policyKind === "need";
+  const headerBg = isNeed ? "bg-[#1f6a37]" : "bg-[#163663]";
+  const borderClass = isNeed ? "border-[#1f6a37]/30" : "border-[#163663]/25";
+  const badgeBg = isNeed ? "bg-[#2e8549]" : "bg-[#244d85]";
 
   const selectedProjects = plan.selected_ids
     .map((id) => projectsById[id])
@@ -44,99 +34,101 @@ export function PlanCard({
   return (
     <section
       aria-label={title}
-      className={`flex flex-col border border-slate-300/80 border-t-4 ${topRule} bg-white shadow-xs`}
+      className={`flex flex-col overflow-hidden rounded-xl border ${borderClass} bg-white shadow-sm`}
     >
-      <div className="border-b border-slate-200 p-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      <div
+        className={`flex items-center justify-between gap-3 px-5 py-4 text-white ${headerBg}`}
+      >
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
+            {isNeed ? (
+              <ShieldCheck className="h-5 w-5 text-white" aria-hidden="true" />
+            ) : (
+              <Users className="h-5 w-5 text-white" aria-hidden="true" />
+            )}
+          </div>
           <div>
-            <span
-              className={`inline-block rounded-md border px-2 py-0.5 text-xs font-semibold ${policyTagClasses}`}
-            >
-              {policyKind === "need"
-                ? "Evidence-Weighted Policy"
-                : "Complaint-Volume Policy"}
-            </span>
-            <h3 className="mt-2 text-lg font-bold tracking-tight text-slate-950">
+            <h3 className="text-base font-bold leading-tight text-white">
               {title}
             </h3>
-            <p className="mt-0.5 text-sm text-slate-600">{subtitle}</p>
-          </div>
-
-          <div className="text-right">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Plan Score
-            </p>
-            <p className="tabular-nums text-2xl font-bold tracking-tight text-slate-950">
-              {plan.score}{" "}
-              <span className="text-xs font-semibold text-slate-600">
-                {unitLabel}
-              </span>
-            </p>
+            <p className="mt-0.5 text-xs text-white/85">{subtitle}</p>
           </div>
         </div>
 
-        <div className="mt-4">
-          <div className="tabular-nums flex items-center justify-between text-xs text-slate-600">
-            <span>
-              Spent:{" "}
-              <strong className="text-slate-950">
-                {formatRupees(plan.spent_rupees)}
-              </strong>
-            </span>
-            <span>
-              Remaining:{" "}
-              <strong className="text-slate-950">
-                {formatRupees(plan.remaining_rupees)}
-              </strong>
-            </span>
+        <span
+          className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold text-white ${badgeBg}`}
+        >
+          {isNeed ? "Evidence-Based" : "Popular Choice"}
+        </span>
+      </div>
+
+      <div className="flex flex-1 flex-col justify-between p-5">
+        <div>
+          <div className="flex items-baseline justify-between gap-2 border-b border-slate-200 pb-4">
+            <p className="tabular-nums text-2xl font-extrabold tracking-tight text-[#12284c] sm:text-3xl">
+              {formatRupees(plan.spent_rupees)}
+            </p>
+            <div className="text-right">
+              <p className="text-[11px] font-semibold text-slate-500">
+                Total Score
+              </p>
+              <p className="tabular-nums text-2xl font-extrabold leading-none text-slate-950">
+                {plan.score}
+              </p>
+            </div>
           </div>
-          <div
-            className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-100"
-            aria-hidden="true"
-          >
-            <div
-              className={`h-full transition-all ${barColor}`}
-              style={{ width: `${utilizationPct}%` }}
+
+          {selectedProjects.length === 0 ? (
+            <div className="my-4 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-center text-sm text-slate-600">
+              None — no eligible proposals fit within{" "}
+              <strong className="tabular-nums text-slate-900">
+                {formatRupees(budgetRupees)}
+              </strong>
+              .
+            </div>
+          ) : (
+            <ul className="divide-y divide-slate-100 py-1">
+              {selectedProjects.map((project) => (
+                <li
+                  key={project.id}
+                  className="flex items-center justify-between gap-3 py-3"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <CheckCircle2
+                      className="h-4 w-4 shrink-0 text-emerald-600"
+                      aria-hidden="true"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => onInspectEvidence?.(project.id)}
+                      className="truncate text-left text-sm font-semibold text-slate-800 hover:text-[#163663] hover:underline"
+                    >
+                      {project.ward} – {project.title}
+                    </button>
+                  </div>
+                  <span className="tabular-nums shrink-0 text-sm font-bold text-slate-900">
+                    {formatRupees(project.cost_rupees)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="mt-2 flex items-center justify-between border-t border-slate-200 pt-3 text-sm">
+          <div className="flex items-center gap-2 font-semibold text-slate-700">
+            <Coins
+              className={`h-4 w-4 ${
+                isNeed ? "text-amber-500" : "text-[#163663]"
+              }`}
+              aria-hidden="true"
             />
+            <span>Remaining Budget</span>
           </div>
+          <span className="tabular-nums font-bold text-slate-950">
+            {formatRupees(plan.remaining_rupees)}
+          </span>
         </div>
-      </div>
-
-      <div className="p-5 sm:p-6">
-        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-          Funded Proposals ({selectedProjects.length})
-        </h4>
-
-        {selectedProjects.length === 0 ? (
-          <div className="mt-3 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-5 text-center text-sm text-slate-600">
-            None — no eligible proposals fit within{" "}
-            <strong className="tabular-nums text-slate-950">
-              {formatRupees(budgetRupees)}
-            </strong>
-            .
-          </div>
-        ) : (
-          <div className="mt-3 divide-y divide-slate-200">
-            {selectedProjects.map((project) => (
-              <ProjectCard
-                key={project.id}
-                project={project}
-                policyKind={policyKind}
-                onInspectEvidence={onInspectEvidence}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="mt-auto border-t border-slate-200 bg-slate-50/40 p-5 sm:p-6">
-        <ExclusionExplanation
-          exclusions={plan.exclusions}
-          winningScore={plan.score}
-          budgetRupees={budgetRupees}
-          policyKind={policyKind}
-          projectsById={projectsById}
-        />
       </div>
     </section>
   );

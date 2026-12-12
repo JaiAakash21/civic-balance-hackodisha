@@ -49,25 +49,28 @@ describe("CivicBalanceDashboard", () => {
     render(<CivicBalanceDashboard />);
 
     const requestsPlan = await screen.findByRole("region", {
-      name: "Requests-Based Allocation Plan",
+      name: "Requests-Based Plan",
     });
     const needPlan = await screen.findByRole("region", {
-      name: "Need-Based Allocation Plan",
+      name: "Need-Based Plan",
     });
 
     expect(within(requestsPlan).getByText("105")).toBeInTheDocument();
-    expect(within(requestsPlan).getByText("Park")).toBeInTheDocument();
-    expect(within(requestsPlan).getByText("Lighting")).toBeInTheDocument();
+    expect(within(requestsPlan).getByText(/Ward A – Park/i)).toBeInTheDocument();
+    expect(within(requestsPlan).getByText(/Ward C – Lighting/i)).toBeInTheDocument();
 
     expect(within(needPlan).getByText("144")).toBeInTheDocument();
-    expect(within(needPlan).getByText("Drain")).toBeInTheDocument();
-    expect(within(needPlan).getByText("Lighting")).toBeInTheDocument();
+    expect(within(needPlan).getByText(/Ward B – Drain/i)).toBeInTheDocument();
+    expect(within(needPlan).getByText(/Ward C – Lighting/i)).toBeInTheDocument();
 
-    // 56-point trade-off and 88 alternative score
+    // 56-point trade-off and 88 alternative score in Exclusion explanation
+    const exclusionSection = screen.getByRole("region", {
+      name: "Exclusion explanation",
+    });
     expect(
-      within(needPlan).getByText(/56 need pts lower than winning plan/i)
+      within(exclusionSection).getByText(/56 points/i)
     ).toBeInTheDocument();
-    expect(within(needPlan).getByText(/88 need pts/i)).toBeInTheDocument();
+    expect(within(exclusionSection).getByText(/88 need pts/i)).toBeInTheDocument();
 
     // Synthetic data disclaimer
     expect(screen.getByText(/Synthetic Data Disclaimer/i)).toBeInTheDocument();
@@ -95,19 +98,19 @@ describe("CivicBalanceDashboard", () => {
     fireEvent.click(screen.getByRole("button", { name: "₹7 lakh" }));
 
     const requestsPlan = await screen.findByRole("region", {
-      name: "Requests-Based Allocation Plan",
+      name: "Requests-Based Plan",
     });
     const needPlan = await screen.findByRole("region", {
-      name: "Need-Based Allocation Plan",
+      name: "Need-Based Plan",
     });
 
     await waitFor(() => {
-      expect(within(requestsPlan).getAllByText("80").length).toBeGreaterThan(0);
+      expect(within(requestsPlan).getByText("80")).toBeInTheDocument();
       expect(within(needPlan).getByText("94")).toBeInTheDocument();
     });
 
-    expect(within(requestsPlan).getByText("Park")).toBeInTheDocument();
-    expect(within(needPlan).getByText("Drain")).toBeInTheDocument();
+    expect(within(requestsPlan).getByText(/Ward A – Park/i)).toBeInTheDocument();
+    expect(within(needPlan).getByText(/Ward B – Drain/i)).toBeInTheDocument();
 
     // Switch to ₹0
     fireEvent.click(screen.getByRole("button", { name: "₹0" }));
@@ -137,7 +140,7 @@ describe("CivicBalanceDashboard", () => {
 
     const callsBeforeValidation = fetchMock.mock.calls.length;
     const input = screen.getByLabelText("Budget in rupees");
-    const submitButton = screen.getByRole("button", { name: /Compare Plans/i });
+    const submitButton = screen.getByRole("button", { name: /Run Simulation/i });
 
     fireEvent.change(input, { target: { value: "-100" } });
     fireEvent.click(submitButton);
@@ -268,7 +271,7 @@ describe("CivicBalanceDashboard", () => {
     fireEvent.click(screen.getByRole("button", { name: "₹0" }));
 
     const needPlan = screen.getByRole("region", {
-      name: "Need-Based Allocation Plan",
+      name: "Need-Based Plan",
     });
 
     await waitFor(() => {

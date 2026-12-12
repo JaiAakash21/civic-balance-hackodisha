@@ -1,5 +1,15 @@
-import React from "react";
-import { AlertCircle, ClipboardList } from "lucide-react";
+"use client";
+
+import React, { useState } from "react";
+import {
+  AlertCircle,
+  ChevronDown,
+  ChevronUp,
+  Info,
+  Lightbulb,
+  Trees,
+  Waves,
+} from "lucide-react";
 import type { NeedsReviewItem, Project } from "@/types/civic";
 import { computeNeedScoreBreakdown, formatRupees } from "@/lib/formatting";
 
@@ -7,51 +17,65 @@ interface EvidencePanelProps {
   projects: Project[];
   needsReview: NeedsReviewItem[];
   syntheticData: boolean;
+  fundedIds: Set<string>;
   highlightedProjectId: string | null;
+}
+
+function ProjectThumbnail({ projectId }: { projectId: string }) {
+  if (projectId === "park") {
+    return (
+      <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-600 via-green-500 to-lime-400 text-white shadow-xs">
+        <Trees className="h-9 w-9 drop-shadow-xs" aria-hidden="true" />
+      </div>
+    );
+  }
+  if (projectId === "drain") {
+    return (
+      <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-slate-700 via-sky-700 to-cyan-500 text-white shadow-xs">
+        <Waves className="h-9 w-9 drop-shadow-xs" aria-hidden="true" />
+      </div>
+    );
+  }
+  return (
+    <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-slate-900 via-blue-900 to-amber-500 text-white shadow-xs">
+      <Lightbulb className="h-9 w-9 drop-shadow-xs" aria-hidden="true" />
+    </div>
+  );
 }
 
 export function EvidencePanel({
   projects,
   needsReview,
   syntheticData,
+  fundedIds,
   highlightedProjectId,
 }: EvidencePanelProps) {
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const reviewByProjectId = Object.fromEntries(
     needsReview.map((item) => [item.project_id, item])
   );
 
+  function toggleExpand(projectId: string) {
+    setExpandedIds((prev) => ({
+      ...prev,
+      [projectId]: !prev[projectId],
+    }));
+  }
+
   return (
-    <section
-      id="proposal-evidence-panel"
-      aria-labelledby="evidence-panel-heading"
-      className="border border-slate-300/80 bg-white shadow-xs"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 p-5 sm:px-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <ClipboardList
-              className="h-5 w-5 text-slate-700"
-              aria-hidden="true"
-            />
-            <h2
-              id="evidence-panel-heading"
-              className="text-base font-bold tracking-tight text-slate-950"
-            >
-              Proposal Evidence &amp; Need Score Matrix
-            </h2>
-          </div>
-          <p className="mt-1 text-sm text-slate-600">
-            Need formula:{" "}
-            <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-900">
-              10 × severity + 6 × households affected + 4 × prior investment gap
-            </code>{" "}
-            (max 100).
-          </p>
-        </div>
+    <section id="proposal-evidence-panel" aria-labelledby="evidence-panel-heading">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2
+          id="evidence-panel-heading"
+          className="text-lg font-bold tracking-tight text-[#12284c]"
+        >
+          Municipal Projects &amp; Evidence
+        </h2>
 
         {syntheticData ? (
-          <span className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-900">
-            Synthetic Sample Evidence
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600 shadow-2xs">
+            <Info className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+            All data is synthetic for demonstration
           </span>
         ) : null}
       </div>
@@ -59,13 +83,10 @@ export function EvidencePanel({
       {needsReview.length > 0 ? (
         <div
           role="status"
-          className="border-b border-amber-200 bg-amber-50 px-5 py-3.5 text-sm text-amber-950 sm:px-6"
+          className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950"
         >
           <div className="flex items-center gap-2 font-bold">
-            <AlertCircle
-              className="h-4 w-4 text-amber-700"
-              aria-hidden="true"
-            />
+            <AlertCircle className="h-4 w-4 text-amber-700" aria-hidden="true" />
             <span>
               {needsReview.length} proposal
               {needsReview.length === 1 ? "" : "s"} withheld from allocation
@@ -86,113 +107,113 @@ export function EvidencePanel({
         </div>
       ) : null}
 
-      <div className="grid divide-y divide-slate-200 md:grid-cols-3 md:divide-x md:divide-y-0">
+      <div className="grid gap-4 md:grid-cols-3">
         {projects.map((project) => {
           const breakdown = computeNeedScoreBreakdown(project.ratings);
           const reviewItem = reviewByProjectId[project.id];
+          const isFunded = fundedIds.has(project.id);
           const hasMissingEvidence =
             !project.evidence_notes || !project.evidence_notes.trim();
-          const isHighlighted = highlightedProjectId === project.id;
+          const isExpanded =
+            Boolean(expandedIds[project.id]) ||
+            highlightedProjectId === project.id ||
+            hasMissingEvidence ||
+            Boolean(reviewItem);
 
           return (
             <article
               key={project.id}
               id={`evidence-card-${project.id}`}
-              className={`flex flex-col justify-between p-5 transition sm:p-6 ${
-                isHighlighted ? "bg-blue-50/50" : "bg-white"
+              className={`flex flex-col justify-between rounded-xl border bg-white p-4 shadow-sm transition ${
+                highlightedProjectId === project.id
+                  ? "border-[#163663] ring-2 ring-[#163663]/20"
+                  : "border-slate-200/90"
               }`}
             >
               <div>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                      {project.ward}
-                    </p>
-                    <h3 className="mt-0.5 text-lg font-bold text-slate-950">
-                      {project.title}
-                    </h3>
-                  </div>
-                  <span className="tabular-nums rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-900">
-                    {formatRupees(project.cost_rupees)}
-                  </span>
-                </div>
+                <div className="flex items-start gap-3.5">
+                  <ProjectThumbnail projectId={project.id} />
 
-                {reviewItem ? (
-                  <div className="mt-2 inline-flex items-center rounded-md border border-amber-300 bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-950">
-                    Needs review
-                  </div>
-                ) : null}
-
-                <div className="mt-4 space-y-2.5 border-y border-slate-200 py-3.5 text-xs">
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-600">Resident Requests</span>
-                    <span className="tabular-nums font-bold text-slate-950">
-                      {project.request_count}
-                    </span>
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-600">Need Score</span>
-                      <span className="tabular-nums font-bold text-slate-950">
-                        {breakdown ? `${breakdown.total} / 100` : "Incomplete"}
-                      </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="text-sm font-bold text-slate-950">
+                        {project.ward} – {project.title}
+                      </h3>
+                      {reviewItem ? (
+                        <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
+                          Needs review
+                        </span>
+                      ) : isFunded ? (
+                        <span className="shrink-0 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                          Funded
+                        </span>
+                      ) : (
+                        <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
+                          Unfunded
+                        </span>
+                      )}
                     </div>
 
+                    <p className="tabular-nums mt-1.5 text-xs text-slate-600">
+                      Cost:{" "}
+                      <strong className="text-slate-900">
+                        {formatRupees(project.cost_rupees)}
+                      </strong>{" "}
+                      | Requests:{" "}
+                      <strong className="text-slate-900">
+                        {project.request_count}
+                      </strong>
+                    </p>
+                    <p className="tabular-nums mt-1 text-xs text-slate-600">
+                      Need Score:{" "}
+                      <strong className="text-slate-950">
+                        {breakdown ? `${breakdown.total} / 100` : "Incomplete"}
+                      </strong>
+                    </p>
+                  </div>
+                </div>
+
+                {isExpanded ? (
+                  <div className="mt-3.5 space-y-2 border-t border-slate-100 pt-3 text-xs">
                     {breakdown ? (
-                      <>
-                        <div
-                          className="mt-1.5 flex h-2 w-full overflow-hidden rounded-full bg-slate-100"
-                          aria-hidden="true"
-                        >
-                          <div
-                            className="bg-emerald-700"
-                            style={{ width: `${breakdown.severityWeighted}%` }}
-                            title={`Severity: ${breakdown.severityWeighted}`}
-                          />
-                          <div
-                            className="bg-teal-500"
-                            style={{ width: `${breakdown.householdsWeighted}%` }}
-                            title={`Households: ${breakdown.householdsWeighted}`}
-                          />
-                          <div
-                            className="bg-sky-500"
-                            style={{ width: `${breakdown.gapWeighted}%` }}
-                            title={`Prior gap: ${breakdown.gapWeighted}`}
-                          />
-                        </div>
-                        <p className="tabular-nums mt-1.5 font-mono text-[11px] text-slate-500">
-                          10×{project.ratings.severity} (
-                          {breakdown.severityWeighted}) + 6×
-                          {project.ratings.households_affected} (
-                          {breakdown.householdsWeighted}) + 4×
-                          {project.ratings.prior_investment_gap} (
-                          {breakdown.gapWeighted})
-                        </p>
-                      </>
+                      <p className="tabular-nums font-mono text-[11px] text-slate-600">
+                        10×{project.ratings.severity} ({breakdown.severityWeighted}
+                        ) + 6×{project.ratings.households_affected} (
+                        {breakdown.householdsWeighted}) + 4×
+                        {project.ratings.prior_investment_gap} (
+                        {breakdown.gapWeighted}) = {breakdown.total}
+                      </p>
                     ) : (
-                      <p className="mt-1 text-[11px] font-medium text-amber-800">
+                      <p className="font-medium text-amber-800">
                         Missing rating fields; withheld until reviewed.
                       </p>
                     )}
-                  </div>
-                </div>
 
-                <div className="mt-3.5">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    Evidence Notes
-                  </p>
-                  {hasMissingEvidence ? (
-                    <p className="mt-1.5 rounded-md border border-amber-200 bg-amber-50 p-2.5 text-xs font-medium text-amber-900">
-                      Missing evidence notes — marked Needs review.
-                    </p>
-                  ) : (
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
-                      {project.evidence_notes}
-                    </p>
-                  )}
-                </div>
+                    {hasMissingEvidence ? (
+                      <p className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 font-medium text-amber-900">
+                        Missing evidence notes — marked Needs review.
+                      </p>
+                    ) : (
+                      <p className="leading-relaxed text-slate-700">
+                        {project.evidence_notes}
+                      </p>
+                    )}
+                  </div>
+                ) : null}
               </div>
+
+              <button
+                type="button"
+                onClick={() => toggleExpand(project.id)}
+                className="mt-3 flex w-full items-center justify-center gap-1 border-t border-slate-100 pt-2.5 text-xs font-semibold text-slate-600 transition hover:text-[#163663]"
+              >
+                <span>{isExpanded ? "Hide Details" : "View Details"}</span>
+                {isExpanded ? (
+                  <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+              </button>
             </article>
           );
         })}
