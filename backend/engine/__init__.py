@@ -115,6 +115,56 @@ def _prepare_projects(
     return eligible, [needs_review[project_id] for project_id in sorted(needs_review)]
 
 
+class _PolicySearch:
+    def __init__(self) -> None:
+        self.winner = _Allocation((), 0, 0)
+        self.best_including: dict[str, _Allocation] = {}
+
+    def consider(self, allocation: _Allocation) -> None:
+        rank = allocation.rank()
+        if rank < self.winner.rank():
+            self.winner = allocation
+        for project_id in allocation.selected_ids:
+            previous = self.best_including.get(project_id)
+            if previous is None or rank < previous.rank():
+                self.best_including[project_id] = allocation
+
+    def as_result(
+        self, eligible: Sequence[_Proposal], budget_rupees: int
+    ) -> dict[str, object]:
+        result = self.winner.as_result(budget_rupees)
+        exclusions = []
+        funded = set(self.winner.selected_ids)
+        for project in eligible:
+            if project.project_id in funded:
+                continue
+
+            exclusion: dict[str, object] = {
+                "project_id": project.project_id,
+                "cost_rupees": project.cost_rupees,
+            }
+            if project.cost_rupees > budget_rupees:
+                exclusion["reason"] = "over_budget"
+            else:
+                # Every affordable project was evaluated as a singleton.
+                alternative = self.best_including[project.project_id]
+                score_loss = self.winner.score - alternative.score
+                if score_loss:
+                    reason = "lower_score"
+                elif alternative.spent_rupees > self.winner.spent_rupees:
+                    reason = "higher_spend"
+                else:
+                    reason = "project_id_tiebreak"
+                exclusion.update(
+                    reason=reason,
+                    alternative=alternative.as_result(budget_rupees),
+                    score_loss=score_loss,
+                )
+            exclusions.append(exclusion)
+        result["exclusions"] = exclusions
+        return result
+
+
 def simulate(
     projects: Sequence[Mapping[str, object]], budget_rupees: int
 ) -> dict[str, object]:
@@ -126,8 +176,8 @@ def simulate(
     budget = _whole_number(budget_rupees, "budget_rupees")
     eligible, needs_review = _prepare_projects(projects)
     affordable = [project for project in eligible if project.cost_rupees <= budget]
-    requests = _Allocation((), 0, 0)
-    need = _Allocation((), 0, 0)
+    requests = _PolicySearch()
+    need = _PolicySearch()
 
     for size in range(1, len(affordable) + 1):
         for subset in combinations(affordable, size):
@@ -135,19 +185,15 @@ def simulate(
             if cost > budget:
                 continue
             ids = tuple(project.project_id for project in subset)
-            request_plan = _Allocation(
-                ids, cost, sum(project.request_count for project in subset)
+            requests.consider(
+                _Allocation(ids, cost, sum(project.request_count for project in subset))
             )
-            need_plan = _Allocation(
-                ids, cost, sum(project.need_score for project in subset)
+            need.consider(
+                _Allocation(ids, cost, sum(project.need_score for project in subset))
             )
-            if request_plan.rank() < requests.rank():
-                requests = request_plan
-            if need_plan.rank() < need.rank():
-                need = need_plan
 
     return {
-        "requests_plan": requests.as_result(budget),
-        "need_plan": need.as_result(budget),
+        "requests_plan": requests.as_result(eligible, budget),
+        "need_plan": need.as_result(eligible, budget),
         "needs_review": needs_review,
     }
