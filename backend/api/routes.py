@@ -11,10 +11,7 @@ from backend.api.schemas import (
     SimulationRequest,
     SimulationResponse,
 )
-from backend.api.simulator import (
-    MockBudgetError,
-    run_simulation,
-)
+from backend.api.simulator import run_simulation
 
 
 logger = logging.getLogger(__name__)
@@ -24,12 +21,10 @@ router = APIRouter(prefix="/api")
 
 @router.get("/health", tags=["Health"])
 def health_check():
-    """Check backend availability."""
-
     return {
         "status": "ok",
         "service": "CIVIC-BALANCE API",
-        "mode": "mock",
+        "mode": "engine",
     }
 
 
@@ -45,7 +40,7 @@ def get_projects():
         return load_projects()
 
     except DataLoaderError as exc:
-        logger.exception("Failed to load project dataset")
+        logger.exception("Project loading failed")
 
         raise HTTPException(
             status_code=500,
@@ -56,24 +51,27 @@ def get_projects():
 @router.post(
     "/simulate",
     response_model=SimulationResponse,
+    response_model_exclude_none=True,
     tags=["Simulation"],
 )
 def simulate_budget(request: SimulationRequest):
-    """Return the ₹10 lakh example simulation in mock mode."""
+    """Calculate funding plans for the supplied budget."""
 
     try:
         return run_simulation(request.budget_rupees)
 
-    except MockBudgetError as exc:
-        raise HTTPException(
-            status_code=501,
-            detail=str(exc),
-        ) from exc
-
     except DataLoaderError as exc:
-        logger.exception("Failed to load simulation example")
+        logger.exception("Dataset loading failed")
 
         raise HTTPException(
             status_code=500,
             detail="Unable to load simulation data.",
+        ) from exc
+
+    except Exception as exc:
+        logger.exception("Allocation engine failed")
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to calculate funding plans.",
         ) from exc

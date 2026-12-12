@@ -7,9 +7,9 @@ from backend.api.routes import router
 app = FastAPI(
     title="CIVIC-BALANCE API",
     description=(
-        "Municipal Flood Budget Simulator Backend. "
-        "Currently running in mock mode."
-    ),
+    "Municipal Flood Budget Simulator Backend. "
+    "Dynamic request-based and need-based allocation."
+),
     version="1.0.0",
 )
 
@@ -44,5 +44,5 @@ def root():
         "message": "Welcome to CIVIC-BALANCE API",
         "documentation": "/docs",
         "health": "/api/health",
-        "mode": "mock",
+        "mode": "engine",
     }
