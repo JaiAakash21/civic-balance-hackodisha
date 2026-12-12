@@ -1,7 +1,7 @@
 import React from "react";
 import { CheckCircle2, Coins, ShieldCheck, Users } from "lucide-react";
 import type { AllocationPlan, PolicyKind, Project } from "@/types/civic";
-import { formatRupees } from "@/lib/formatting";
+import { formatRupees, projectLabel } from "@/lib/formatting";
 
 interface PlanCardProps {
   title: string;
@@ -37,7 +37,7 @@ export function PlanCard({
       className={`flex flex-col overflow-hidden rounded-xl border ${borderClass} bg-white shadow-sm`}
     >
       <div
-        className={`flex items-center justify-between gap-3 px-5 py-4 text-white ${headerBg}`}
+        className={`flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-white ${headerBg}`}
       >
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
@@ -64,13 +64,13 @@ export function PlanCard({
 
       <div className="flex flex-1 flex-col justify-between p-5">
         <div>
-          <div className="flex items-baseline justify-between gap-2 border-b border-slate-200 pb-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200 pb-4">
             <p className="tabular-nums text-2xl font-extrabold tracking-tight text-[#12284c] sm:text-3xl">
               {formatRupees(plan.spent_rupees)}
             </p>
             <div className="text-right">
               <p className="text-[11px] font-semibold text-slate-500">
-                Total Score
+                {isNeed ? "Need points" : "Resident requests"}
               </p>
               <p className="tabular-nums text-2xl font-extrabold leading-none text-slate-950">
                 {plan.score}
@@ -101,9 +101,9 @@ export function PlanCard({
                     <button
                       type="button"
                       onClick={() => onInspectEvidence?.(project.id)}
-                      className="truncate text-left text-sm font-semibold text-slate-800 hover:text-[#163663] hover:underline"
+                      className="break-words text-left text-sm font-semibold text-slate-800 hover:text-[#163663] hover:underline"
                     >
-                      {project.ward} – {project.title}
+                      {projectLabel(project)}
                     </button>
                   </div>
                   <span className="tabular-nums shrink-0 text-sm font-bold text-slate-900">

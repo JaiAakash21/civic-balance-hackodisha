@@ -29,7 +29,8 @@ function getApiBaseUrl(): string {
 }
 
 function isSampleFallbackEnabled(): boolean {
-  return process.env.NEXT_PUBLIC_DISABLE_SAMPLE_FALLBACK !== "true";
+  return process.env.NODE_ENV !== "production" &&
+    process.env.NEXT_PUBLIC_DISABLE_SAMPLE_FALLBACK !== "true";
 }
 
 function isAbortError(error: unknown): boolean {

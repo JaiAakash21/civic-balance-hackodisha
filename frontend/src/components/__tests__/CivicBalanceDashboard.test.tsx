@@ -72,6 +72,16 @@ describe("CivicBalanceDashboard", () => {
     ).toBeInTheDocument();
     expect(within(exclusionSection).getByText(/88 need pts/i)).toBeInTheDocument();
 
+    expect(within(requestsPlan).getByText("Resident requests")).toBeInTheDocument();
+    expect(within(needPlan).getByText("Need points")).toBeInTheDocument();
+    expect(screen.getByText("Requests only")).toBeInTheDocument();
+    expect(screen.getByText("Need only")).toBeInTheDocument();
+    expect(screen.getByText("Both plans")).toBeInTheDocument();
+    fireEvent.click(within(requestsPlan).getByRole("button", { name: /Park/i }));
+    const park = screen.getByRole("button", { name: "Hide Details" });
+    fireEvent.click(park);
+    expect(park).toHaveAttribute("aria-expanded", "false");
+
     // Synthetic data disclaimer
     expect(screen.getByText(/Synthetic Data Disclaimer/i)).toBeInTheDocument();
   });
@@ -236,6 +246,79 @@ describe("CivicBalanceDashboard", () => {
     fireEvent.click(screen.getByRole("button", { name: /Retry/i }));
 
     expect((await screen.findAllByText("144")).length).toBeGreaterThan(0);
+  });
+
+  it("retries the failed budget rather than the last successful budget", async () => {
+    const budgets: number[] = [];
+    let failNext = true;
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith("/api/projects")) {
+        return createJsonResponse(SAMPLE_PROJECTS_RESPONSE);
+      }
+      const { budget_rupees } = JSON.parse(String(init?.body)) as { budget_rupees: number };
+      budgets.push(budget_rupees);
+      if (budget_rupees === 700_000 && failNext) {
+        failNext = false;
+        return createJsonResponse({ detail: "Temporary failure" }, 500);
+      }
+      return createJsonResponse(getSampleSimulation(budget_rupees));
+    }));
+
+    render(<CivicBalanceDashboard />);
+    await screen.findAllByText("144");
+    fireEvent.click(screen.getByRole("button", { name: "\u20b97 lakh" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Temporary failure");
+    expect(screen.getByRole("button", { name: "Download PDF" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: /Retry/i }));
+
+    await waitFor(() => expect(budgets).toEqual([1_000_000, 700_000, 700_000]));
+    expect(await screen.findByText("94")).toBeInTheDocument();
+  });
+
+  it("rejects a missing project even when the version matches", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) =>
+      createJsonResponse(String(input).endsWith("/api/projects")
+        ? { ...SAMPLE_PROJECTS_RESPONSE, projects: SAMPLE_PROJECTS_RESPONSE.projects.slice(1) }
+        : getSampleSimulation(1_000_000))));
+    render(<CivicBalanceDashboard />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/matching project data/i);
+  });
+
+  it("uses sample projects when the simulation falls back to sample mode", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).endsWith("/api/projects")) {
+        return createJsonResponse({
+          ...SAMPLE_PROJECTS_RESPONSE,
+          dataset_version: "live-data",
+          projects: SAMPLE_PROJECTS_RESPONSE.projects.map((project) => ({
+            ...project,
+            id: `live-${project.id}`,
+          })),
+        });
+      }
+      return createJsonResponse({}, 404);
+    }));
+
+    render(<CivicBalanceDashboard />);
+    const requests = await screen.findByRole("region", { name: "Requests-Based Plan" });
+    expect(screen.getByText("Live Demo")).toBeInTheDocument();
+    expect(within(requests).getByText(/Ward A.*Park/i)).toBeInTheDocument();
+  });
+
+  it.each([404, 200])("rejects live plans with unavailable or mismatched projects (%s)", async (status) => {
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).endsWith("/api/projects")) {
+        return createJsonResponse(status === 200 ? SAMPLE_PROJECTS_RESPONSE : {}, status);
+      }
+      return createJsonResponse({
+        ...getSampleSimulation(1_000_000),
+        dataset_version: "different-live-version",
+      });
+    }));
+
+    render(<CivicBalanceDashboard />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/matching project data/i);
+    expect(screen.queryByRole("region", { name: "Need-Based Plan" })).not.toBeInTheDocument();
   });
 
   it("ignores stale API responses when a newer budget request completes first", async () => {

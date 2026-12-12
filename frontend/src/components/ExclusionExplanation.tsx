@@ -1,7 +1,7 @@
 import React from "react";
 import { ChevronUp, Lightbulb } from "lucide-react";
 import type { Exclusion, PolicyKind, Project } from "@/types/civic";
-import { formatRupees, getExclusionReasonLabel } from "@/lib/formatting";
+import { formatRupees, getExclusionReasonLabel, projectLabel } from "@/lib/formatting";
 
 interface ExclusionExplanationProps {
   exclusions: Exclusion[];
@@ -40,7 +40,7 @@ export function ExclusionExplanation({
   const primary = exclusions[0];
   const primaryProject = projectsById[primary.project_id];
   const primaryTitle = primaryProject
-    ? `${primaryProject.ward} – ${primaryProject.title}`
+    ? projectLabel(primaryProject)
     : primary.project_id;
   const primaryShortName = primaryProject
     ? primaryProject.title
@@ -55,7 +55,7 @@ export function ExclusionExplanation({
 
   return (
     <section
-      aria-label="Exclusion explanation"
+      aria-label={policyKind === "need" ? "Exclusion explanation" : "Requests exclusion explanation"}
       className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-sm"
     >
       <div className="flex items-start justify-between gap-3">
@@ -83,7 +83,7 @@ export function ExclusionExplanation({
 
       {primary.alternative && primary.score_loss !== undefined ? (
         <div className="mt-4 grid gap-4 md:grid-cols-12">
-          <div className="overflow-hidden rounded-lg border border-slate-200 md:col-span-9">
+          <div className="overflow-x-auto rounded-lg border border-slate-200 md:col-span-9">
             <table className="w-full text-left text-xs sm:text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
                 <tr>
@@ -134,7 +134,7 @@ export function ExclusionExplanation({
               {primary.score_loss}
             </span>
             <span className="text-xs font-semibold text-rose-800">
-              points
+              {policyKind === "need" ? "points" : "requests"}
             </span>
           </div>
         </div>
@@ -151,7 +151,7 @@ export function ExclusionExplanation({
               >
                 <span>
                   <strong className="text-slate-800">
-                    {p ? `${p.ward} – ${p.title}` : ex.project_id}
+                    {p ? projectLabel(p) : ex.project_id}
                   </strong>{" "}
                   ({formatRupees(ex.cost_rupees)})
                 </span>
@@ -173,8 +173,7 @@ export function ExclusionExplanation({
           aria-hidden="true"
         />
         <span>
-          This is a trade-off between addressing urgent flood-risk needs and
-          including a high-request proposal.
+          Each alternative uses the same budget and is scored under the same policy.
         </span>
       </div>
     </section>

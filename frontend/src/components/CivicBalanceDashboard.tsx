@@ -12,7 +12,7 @@ import type {
   SimulateResponse,
 } from "@/types/civic";
 import { fetchProjects, simulateBudget } from "@/lib/api/client";
-import { DEFAULT_BUDGET_RUPEES } from "@/lib/api/sampleData";
+import { DEFAULT_BUDGET_RUPEES, SAMPLE_PROJECTS_RESPONSE } from "@/lib/api/sampleData";
 import { formatRupeesCompact } from "@/lib/formatting";
 import { validateBudgetInput } from "@/lib/validation";
 import { BudgetControl } from "@/components/BudgetControl";
@@ -22,6 +22,19 @@ import { ExclusionExplanation } from "@/components/ExclusionExplanation";
 import { LoadingState } from "@/components/LoadingState";
 import { ErrorState } from "@/components/ErrorState";
 import DownloadReportButton from "../../features/decision-report/DownloadReportButton";
+
+function matchesProjects(projects: Project[], result: SimulateResponse) {
+  const ids = new Set(projects.map((project) => project.id));
+  const review = result.needs_review.map((item) => item.project_id);
+  return ids.size === projects.length && [result.requests_plan, result.need_plan].every((plan) => {
+    const accounted = [...review, ...plan.selected_ids, ...plan.exclusions.map((item) => item.project_id)];
+    return accounted.length === ids.size &&
+      new Set(accounted).size === ids.size &&
+      accounted.every((id) => ids.has(id)) &&
+      plan.exclusions.every((item) => !item.alternative ||
+        item.alternative.selected_ids.every((id) => ids.has(id)));
+  });
+}
 
 function isAbortError(error: unknown): boolean {
   return (
@@ -43,7 +56,10 @@ export function CivicBalanceDashboard() {
   const [simulation, setSimulation] = useState<SimulateResponse | null>(null);
   const [dataSource, setDataSource] = useState<DataSourceMode>("sample");
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [apiError, setApiError] = useState<string | null>(null);
+  const [apiError, setApiError] = useState<{
+    message: string;
+    budgetRupees: number;
+  } | null>(null);
   const [highlightedProjectId, setHighlightedProjectId] = useState<
     string | null
   >(null);
@@ -54,15 +70,12 @@ export function CivicBalanceDashboard() {
   const executeSimulation = useCallback(
     async (
       budgetRupees: number,
-      shouldFetchProjects: boolean,
       controller: AbortController,
       requestSeq: number
     ) => {
       try {
         const [projectsResult, simResult] = await Promise.all([
-          shouldFetchProjects
-            ? fetchProjects(controller.signal)
-            : Promise.resolve(null),
+          fetchProjects(controller.signal),
           simulateBudget(budgetRupees, controller.signal),
         ]);
 
@@ -73,9 +86,19 @@ export function CivicBalanceDashboard() {
           return;
         }
 
-        if (projectsResult) {
-          setProjects(projectsResult.data.projects);
+        const dataset = simResult.source === "sample"
+          ? SAMPLE_PROJECTS_RESPONSE
+          : projectsResult.data;
+        if (
+          (simResult.source === "api" && projectsResult.source !== "api") ||
+          dataset.dataset_version !== simResult.data.dataset_version ||
+          dataset.synthetic_data !== simResult.data.synthetic_data ||
+          !matchesProjects(dataset.projects, simResult.data)
+        ) {
+          throw new Error("The simulation could not load matching project data. Please retry.");
         }
+
+        setProjects(dataset.projects);
         setSimulation(simResult.data);
         setDataSource(simResult.source);
         setActiveBudget(budgetRupees);
@@ -91,7 +114,7 @@ export function CivicBalanceDashboard() {
           error instanceof Error
             ? error.message
             : "An unexpected error occurred while running the simulation.";
-        setApiError(message);
+        setApiError({ message, budgetRupees });
       } finally {
         if (requestSeq === requestSeqRef.current) {
           setIsLoading(false);
@@ -102,7 +125,7 @@ export function CivicBalanceDashboard() {
   );
 
   const runSimulation = useCallback(
-    (budgetRupees: number, shouldFetchProjects: boolean) => {
+    (budgetRupees: number) => {
       abortControllerRef.current?.abort();
       const controller = new AbortController();
       abortControllerRef.current = controller;
@@ -111,14 +134,9 @@ export function CivicBalanceDashboard() {
       setIsLoading(true);
       setApiError(null);
 
-      void executeSimulation(
-        budgetRupees,
-        shouldFetchProjects || projects.length === 0,
-        controller,
-        requestSeq
-      );
+      void executeSimulation(budgetRupees, controller, requestSeq);
     },
-    [executeSimulation, projects.length]
+    [executeSimulation]
   );
 
   useEffect(() => {
@@ -128,27 +146,18 @@ export function CivicBalanceDashboard() {
 
     void executeSimulation(
       DEFAULT_BUDGET_RUPEES,
-      true,
       controller,
       requestSeq
     );
 
     return () => {
-      controller.abort();
+      abortControllerRef.current?.abort();
     };
   }, [executeSimulation]);
 
   const projectsById = useMemo<Record<string, Project>>(() => {
     return Object.fromEntries(projects.map((project) => [project.id, project]));
   }, [projects]);
-
-  const fundedIds = useMemo<Set<string>>(() => {
-    if (!simulation) return new Set();
-    return new Set([
-      ...simulation.requests_plan.selected_ids,
-      ...simulation.need_plan.selected_ids,
-    ]);
-  }, [simulation]);
 
   function handleInputChange(nextValue: string) {
     setInputValue(nextValue);
@@ -167,13 +176,13 @@ export function CivicBalanceDashboard() {
       return;
     }
     setValidationError(null);
-    void runSimulation(result.budgetRupees, false);
+    runSimulation(result.budgetRupees);
   }
 
   function handleSelectPreset(budgetRupees: number) {
     setInputValue(String(budgetRupees));
     setValidationError(null);
-    void runSimulation(budgetRupees, false);
+    runSimulation(budgetRupees);
   }
 
   function handleInspectEvidence(projectId: string) {
@@ -256,10 +265,8 @@ export function CivicBalanceDashboard() {
 
           {apiError ? (
             <ErrorState
-              message={apiError}
-              onRetry={() =>
-                runSimulation(activeBudget, projects.length === 0)
-              }
+              message={apiError.message}
+              onRetry={() => runSimulation(apiError.budgetRupees)}
             />
           ) : null}
 
@@ -310,12 +317,14 @@ export function CivicBalanceDashboard() {
                 projects={projects}
                 needsReview={simulation.needs_review}
                 syntheticData={simulation.synthetic_data}
-                fundedIds={fundedIds}
+                requestsIds={simulation.requests_plan.selected_ids}
+                needIds={simulation.need_plan.selected_ids}
+                clearHighlight={() => setHighlightedProjectId(null)}
                 highlightedProjectId={highlightedProjectId}
               />
 
               <div className="grid gap-5 lg:grid-cols-12">
-                <div className="lg:col-span-8">
+                <div className="min-w-0 space-y-4 lg:col-span-8">
                   <ExclusionExplanation
                     exclusions={simulation.need_plan.exclusions}
                     selectedIds={simulation.need_plan.selected_ids}
@@ -324,6 +333,16 @@ export function CivicBalanceDashboard() {
                     policyKind="need"
                     projectsById={projectsById}
                   />
+                  {simulation.requests_plan.exclusions.length > 0 && (
+                    <ExclusionExplanation
+                      exclusions={simulation.requests_plan.exclusions}
+                      selectedIds={simulation.requests_plan.selected_ids}
+                      winningScore={simulation.requests_plan.score}
+                      budgetRupees={activeBudget}
+                      policyKind="requests"
+                      projectsById={projectsById}
+                    />
+                  )}
                 </div>
 
                 <aside className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-sm lg:col-span-4">

@@ -11,25 +11,27 @@ import {
   Waves,
 } from "lucide-react";
 import type { NeedsReviewItem, Project } from "@/types/civic";
-import { computeNeedScoreBreakdown, formatRupees } from "@/lib/formatting";
+import { computeNeedScoreBreakdown, formatRupees, projectLabel } from "@/lib/formatting";
 
 interface EvidencePanelProps {
   projects: Project[];
   needsReview: NeedsReviewItem[];
   syntheticData: boolean;
-  fundedIds: Set<string>;
+  requestsIds: string[];
+  needIds: string[];
+  clearHighlight: () => void;
   highlightedProjectId: string | null;
 }
 
 function ProjectThumbnail({ projectId }: { projectId: string }) {
-  if (projectId === "park") {
+  if (projectId === "park" || projectId === "P-A-PARK") {
     return (
       <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-600 via-green-500 to-lime-400 text-white shadow-xs">
         <Trees className="h-9 w-9 drop-shadow-xs" aria-hidden="true" />
       </div>
     );
   }
-  if (projectId === "drain") {
+  if (projectId === "drain" || projectId === "P-B-DRAIN") {
     return (
       <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-slate-700 via-sky-700 to-cyan-500 text-white shadow-xs">
         <Waves className="h-9 w-9 drop-shadow-xs" aria-hidden="true" />
@@ -47,7 +49,9 @@ export function EvidencePanel({
   projects,
   needsReview,
   syntheticData,
-  fundedIds,
+  requestsIds,
+  needIds,
+  clearHighlight,
   highlightedProjectId,
 }: EvidencePanelProps) {
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
@@ -55,10 +59,11 @@ export function EvidencePanel({
     needsReview.map((item) => [item.project_id, item])
   );
 
-  function toggleExpand(projectId: string) {
+  function toggleExpand(projectId: string, expanded: boolean) {
+    if (highlightedProjectId === projectId) clearHighlight();
     setExpandedIds((prev) => ({
       ...prev,
-      [projectId]: !prev[projectId],
+      [projectId]: !expanded,
     }));
   }
 
@@ -111,14 +116,13 @@ export function EvidencePanel({
         {projects.map((project) => {
           const breakdown = computeNeedScoreBreakdown(project.ratings);
           const reviewItem = reviewByProjectId[project.id];
-          const isFunded = fundedIds.has(project.id);
+          const requests = requestsIds.includes(project.id);
+          const need = needIds.includes(project.id);
           const hasMissingEvidence =
             !project.evidence_notes || !project.evidence_notes.trim();
           const isExpanded =
-            Boolean(expandedIds[project.id]) ||
             highlightedProjectId === project.id ||
-            hasMissingEvidence ||
-            Boolean(reviewItem);
+            (expandedIds[project.id] ?? (hasMissingEvidence || Boolean(reviewItem)));
 
           return (
             <article
@@ -135,17 +139,17 @@ export function EvidencePanel({
                   <ProjectThumbnail projectId={project.id} />
 
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-2">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
                       <h3 className="text-sm font-bold text-slate-950">
-                        {project.ward} – {project.title}
+                        {projectLabel(project)}
                       </h3>
                       {reviewItem ? (
                         <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
                           Needs review
                         </span>
-                      ) : isFunded ? (
+                      ) : requests || need ? (
                         <span className="shrink-0 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
-                          Funded
+                          {requests && need ? "Both plans" : requests ? "Requests only" : "Need only"}
                         </span>
                       ) : (
                         <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
@@ -204,7 +208,8 @@ export function EvidencePanel({
 
               <button
                 type="button"
-                onClick={() => toggleExpand(project.id)}
+                aria-expanded={isExpanded}
+                onClick={() => toggleExpand(project.id, isExpanded)}
                 className="mt-3 flex w-full items-center justify-center gap-1 border-t border-slate-100 pt-2.5 text-xs font-semibold text-slate-600 transition hover:text-[#163663]"
               >
                 <span>{isExpanded ? "Hide Details" : "View Details"}</span>

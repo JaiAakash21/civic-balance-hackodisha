@@ -89,6 +89,7 @@ python -m uvicorn backend.api.main:app --reload
 - Ratings must range from 0 to 5.
 - Missing ratings or evidence require review.
 - Duplicate project IDs are rejected.
+- A dataset can contain at most 15 proposals.
 
 ## Testing
 

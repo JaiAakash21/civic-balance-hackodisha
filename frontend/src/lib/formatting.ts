@@ -1,4 +1,8 @@
-import type { ExclusionReason, ProjectRatings } from "@/types/civic";
+import type { ExclusionReason, Project, ProjectRatings } from "@/types/civic";
+
+export function projectLabel({ ward, title }: Project): string {
+  return title.startsWith(ward + ":") ? title : ward + " – " + title;
+}
 
 const inrFormatter = new Intl.NumberFormat("en-IN", {
   style: "currency",
