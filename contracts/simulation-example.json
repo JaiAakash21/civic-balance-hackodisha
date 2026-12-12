@@ -1,0 +1,83 @@
+{
+  "description": "Example for POST /api/simulate",
+  "request": {
+    "budget_rupees": 1000000
+  },
+  "response": {
+    "dataset_version": "demo-1.0.0",
+    "synthetic_data": true,
+    "budget_rupees": 1000000,
+    "requests_plan": {
+      "selected_ids": [
+        "P-A-PARK",
+        "P-C-LIGHT"
+      ],
+      "spent_rupees": 1000000,
+      "remaining_rupees": 0,
+      "score": 105,
+      "exclusions": [
+        {
+          "project_id": "P-B-DRAIN",
+          "reason": "lower_total_score_than_selected_plan",
+          "best_plan_including_it": [
+            "P-B-DRAIN",
+            "P-C-LIGHT"
+          ],
+          "best_plan_including_it_score": 37,
+          "score_difference": 68
+        }
+      ]
+    },
+    "need_plan": {
+      "selected_ids": [
+        "P-B-DRAIN",
+        "P-C-LIGHT"
+      ],
+      "spent_rupees": 1000000,
+      "remaining_rupees": 0,
+      "score": 144,
+      "exclusions": [
+        {
+          "project_id": "P-A-PARK",
+          "reason": "lower_total_score_than_selected_plan",
+          "best_plan_including_it": [
+            "P-A-PARK",
+            "P-C-LIGHT"
+          ],
+          "best_plan_including_it_score": 88,
+          "score_difference": 56
+        }
+      ]
+    },
+    "needs_review": []
+  },
+  "need_scores": {
+    "P-A-PARK": 38,
+    "P-B-DRAIN": 94,
+    "P-C-LIGHT": 50
+  },
+  "expected_results": {
+    "0": {
+      "requests_plan": [],
+      "need_plan": []
+    },
+    "700000": {
+      "requests_plan": [
+        "P-A-PARK"
+      ],
+      "need_plan": [
+        "P-B-DRAIN"
+      ]
+    },
+    "1000000": {
+      "requests_plan": [
+        "P-A-PARK",
+        "P-C-LIGHT"
+      ],
+      "need_plan": [
+        "P-B-DRAIN",
+        "P-C-LIGHT"
+      ]
+    }
+  }
+}
