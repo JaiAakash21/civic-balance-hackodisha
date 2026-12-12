@@ -18,13 +18,18 @@
       "exclusions": [
         {
           "project_id": "P-B-DRAIN",
-          "reason": "lower_total_score_than_selected_plan",
-          "best_plan_including_it": [
-            "P-B-DRAIN",
-            "P-C-LIGHT"
-          ],
-          "best_plan_including_it_score": 37,
-          "score_difference": 68
+          "reason": "lower_score",
+          "cost_rupees": 700000,
+          "score_loss": 68,
+          "alternative": {
+            "selected_ids": [
+              "P-B-DRAIN",
+              "P-C-LIGHT"
+            ],
+            "score": 37,
+            "spent_rupees": 1000000,
+            "remaining_rupees": 0
+          }
         }
       ]
     },
@@ -39,13 +44,18 @@
       "exclusions": [
         {
           "project_id": "P-A-PARK",
-          "reason": "lower_total_score_than_selected_plan",
-          "best_plan_including_it": [
-            "P-A-PARK",
-            "P-C-LIGHT"
-          ],
-          "best_plan_including_it_score": 88,
-          "score_difference": 56
+          "reason": "lower_score",
+          "cost_rupees": 700000,
+          "score_loss": 56,
+          "alternative": {
+            "selected_ids": [
+              "P-A-PARK",
+              "P-C-LIGHT"
+            ],
+            "score": 88,
+            "spent_rupees": 1000000,
+            "remaining_rupees": 0
+          }
         }
       ]
     },
