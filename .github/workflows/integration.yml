@@ -1,0 +1,60 @@
+name: CIVIC-BALANCE integration
+on:
+  push:
+    branches: [main, integration/hackodisha]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Test API and allocation engine
+        run: |
+          python -m pip install -r backend/api/requirements.txt
+          python -m pytest -q backend
+      - name: Test and build dashboard
+        working-directory: frontend
+        run: |
+          npm ci --legacy-peer-deps
+          npm test
+          NEXT_PUBLIC_DISABLE_SAMPLE_FALLBACK=true npm run build
+      - name: Verify the exported dashboard and real API
+        run: |
+          python - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+
+          from fastapi.testclient import TestClient
+          from backend.api.main import app
+
+          example = json.loads(Path("contracts/simulation-example.json").read_text(encoding="utf-8"))
+          with TestClient(app) as client:
+              response = client.get("/")
+              assert response.status_code == 200
+              assert "CIVIC-BALANCE" in response.text
+              assets = re.findall(r'(?:src|href)="(/_next/static/[^"]+)"', response.text)
+              assert assets and all(client.get(asset).status_code == 200 for asset in set(assets))
+              assert client.get("/api/health").json()["mode"] == "engine"
+              assert len(client.get("/api/projects").json()["projects"]) == 3
+              for budget, expected in example["expected_results"].items():
+                  response = client.post("/api/simulate", json={"budget_rupees": int(budget)})
+                  assert response.status_code == 200
+                  result = response.json()
+                  for policy, projects in expected.items():
+                      assert result[policy]["selected_ids"] == projects
+              assert result == example["response"]
+          PY

@@ -1,0 +1,46 @@
+{
+  "dataset_version": "demo-1.0.0",
+  "synthetic_data": true,
+  "currency": "INR",
+  "projects": [
+    {
+      "id": "P-A-PARK",
+      "ward": "Ward A",
+      "title": "Ward A: park",
+      "cost_rupees": 700000,
+      "request_count": 80,
+      "ratings": {
+        "severity": 1,
+        "households_affected": 4,
+        "prior_investment_gap": 1
+      },
+      "evidence_notes": "SYNTHETIC: Popular park upgrade; no documented flood exposure; ward already has comparable recent investment."
+    },
+    {
+      "id": "P-B-DRAIN",
+      "ward": "Ward B",
+      "title": "Ward B: drain",
+      "cost_rupees": 700000,
+      "request_count": 12,
+      "ratings": {
+        "severity": 5,
+        "households_affected": 4,
+        "prior_investment_gap": 5
+      },
+      "evidence_notes": "SYNTHETIC: Documented flood exposure in the sample; many households affected; no comparable drainage work in past years."
+    },
+    {
+      "id": "P-C-LIGHT",
+      "ward": "Ward C",
+      "title": "Ward C: lighting",
+      "cost_rupees": 300000,
+      "request_count": 25,
+      "ratings": {
+        "severity": 2,
+        "households_affected": 3,
+        "prior_investment_gap": 3
+      },
+      "evidence_notes": "SYNTHETIC: Street lighting gap on two roads; moderate household impact; partial prior investment."
+    }
+  ]
+}
