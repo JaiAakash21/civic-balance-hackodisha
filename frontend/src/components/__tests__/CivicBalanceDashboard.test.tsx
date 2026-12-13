@@ -78,6 +78,7 @@ describe("CivicBalanceDashboard", () => {
     expect(screen.getByText("Need only")).toBeInTheDocument();
     expect(screen.getByText("Both plans")).toBeInTheDocument();
     fireEvent.click(within(requestsPlan).getByRole("button", { name: /Park/i }));
+    expect(screen.getByRole("article", { name: /Park/i })).toHaveFocus();
     const park = screen.getByRole("button", { name: "Hide Details" });
     fireEvent.click(park);
     expect(park).toHaveAttribute("aria-expanded", "false");
@@ -121,6 +122,14 @@ describe("CivicBalanceDashboard", () => {
 
     expect(within(requestsPlan).getByText(/Ward A – Park/i)).toBeInTheDocument();
     expect(within(needPlan).getByText(/Ward B – Drain/i)).toBeInTheDocument();
+
+    const selectedBudget = screen.getByRole("button", { name: "₹7 lakh" });
+    expect(selectedBudget).toHaveAttribute("aria-pressed", "true");
+    const explanation = screen.getByRole("region", { name: "Exclusion explanation" });
+    const projectSelect = within(explanation).getByRole("combobox", { name: /Excluded project/i });
+    fireEvent.change(projectSelect, { target: { value: "park" } });
+    expect(within(explanation).getByRole("heading", { name: /park was excluded|was.*park excluded/i })).toBeInTheDocument();
+    expect(within(explanation).getByText("56 points")).toBeInTheDocument();
 
     // Switch to ₹0
     fireEvent.click(screen.getByRole("button", { name: "₹0" }));

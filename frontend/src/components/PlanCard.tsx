@@ -25,7 +25,6 @@ export function PlanCard({
   const isNeed = policyKind === "need";
   const headerBg = isNeed ? "bg-[#1f6a37]" : "bg-[#163663]";
   const borderClass = isNeed ? "border-[#1f6a37]/30" : "border-[#163663]/25";
-  const badgeBg = isNeed ? "bg-[#2e8549]" : "bg-[#244d85]";
 
   const selectedProjects = plan.selected_ids
     .map((id) => projectsById[id])
@@ -55,19 +54,17 @@ export function PlanCard({
           </div>
         </div>
 
-        <span
-          className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold text-white ${badgeBg}`}
-        >
-          {isNeed ? "Evidence-Based" : "Popular Choice"}
-        </span>
       </div>
 
       <div className="flex flex-1 flex-col justify-between p-5">
         <div>
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200 pb-4">
-            <p className="tabular-nums text-2xl font-extrabold tracking-tight text-[#12284c] sm:text-3xl">
-              {formatRupees(plan.spent_rupees)}
-            </p>
+            <div>
+              <p className="text-xs font-semibold text-slate-600">Allocated</p>
+              <p className="tabular-nums text-2xl font-extrabold tracking-tight text-[#12284c] sm:text-3xl">
+                {formatRupees(plan.spent_rupees)}
+              </p>
+            </div>
             <div className="text-right">
               <p className="text-[11px] font-semibold text-slate-500">
                 {isNeed ? "Need points" : "Resident requests"}

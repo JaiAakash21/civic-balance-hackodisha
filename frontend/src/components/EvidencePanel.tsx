@@ -128,6 +128,8 @@ export function EvidencePanel({
             <article
               key={project.id}
               id={`evidence-card-${project.id}`}
+              tabIndex={-1}
+              aria-labelledby={`evidence-title-${project.id}`}
               className={`flex flex-col justify-between rounded-xl border bg-white p-4 shadow-sm transition ${
                 highlightedProjectId === project.id
                   ? "border-[#163663] ring-2 ring-[#163663]/20"
@@ -140,7 +142,7 @@ export function EvidencePanel({
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      <h3 className="text-sm font-bold text-slate-950">
+                      <h3 id={`evidence-title-${project.id}`} className="text-sm font-bold text-slate-950">
                         {projectLabel(project)}
                       </h3>
                       {reviewItem ? (

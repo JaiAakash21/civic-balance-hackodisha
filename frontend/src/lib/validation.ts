@@ -13,7 +13,7 @@ export type BudgetValidationResult =
  * Rejects empty values, negative numbers, decimals/floats, and non-numeric strings.
  */
 export function validateBudgetInput(rawValue: string): BudgetValidationResult {
-  const trimmed = rawValue.trim();
+  const trimmed = rawValue.trim().replace(/^\u20b9\s*/, "");
 
   if (!trimmed) {
     return {
@@ -36,14 +36,15 @@ export function validateBudgetInput(rawValue: string): BudgetValidationResult {
     };
   }
 
-  if (!/^\d+$/.test(trimmed)) {
+  const wholeRupees = /^\d+$|^[1-9]\d?(?:,\d{2})*,\d{3}$|^[1-9]\d{0,2}(?:,\d{3})+$/;
+  if (!wholeRupees.test(trimmed)) {
     return {
       valid: false,
-      error: "Budget must contain only digits representing whole rupees.",
+      error: "Enter whole rupees such as 1000000 or 10,00,000.",
     };
   }
 
-  const parsed = Number(trimmed);
+  const parsed = Number(trimmed.replaceAll(",", ""));
   if (!Number.isSafeInteger(parsed) || parsed < 0) {
     return {
       valid: false,

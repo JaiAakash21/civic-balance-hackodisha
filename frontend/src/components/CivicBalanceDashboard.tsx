@@ -1,11 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  BarChart3,
-  CheckCircle2,
-  Info,
-} from "lucide-react";
+import { Info } from "lucide-react";
 import type {
   DataSourceMode,
   Project,
@@ -188,9 +184,8 @@ export function CivicBalanceDashboard() {
   function handleInspectEvidence(projectId: string) {
     setHighlightedProjectId(projectId);
     const target = document.getElementById(`evidence-card-${projectId}`);
-    if (target && typeof target.scrollIntoView === "function") {
-      target.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView?.({ block: "nearest" });
   }
 
   const isSynthetic = simulation?.synthetic_data ?? true;
@@ -213,9 +208,8 @@ export function CivicBalanceDashboard() {
               <p className="text-sm font-semibold text-[#1e3a5f] sm:text-base">
                 Municipal Flood Budget Simulator
               </p>
-              <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">
-                Compare funding strategies. Ensure fair and evidence-based
-                allocation.
+              <p className="mt-1 text-sm text-slate-600">
+                Compare what gets funded when resident requests and documented need guide the same budget.
               </p>
             </div>
 
@@ -223,7 +217,7 @@ export function CivicBalanceDashboard() {
               <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800 shadow-xs">
                 <span
                   className={`h-2 w-2 rounded-full ${
-                    dataSource === "api" ? "bg-emerald-500" : "bg-emerald-500"
+                    dataSource === "api" ? "bg-emerald-500" : "bg-amber-500"
                   }`}
                   aria-hidden="true"
                 />
@@ -278,53 +272,61 @@ export function CivicBalanceDashboard() {
                 <LoadingState message="Updating both allocation plans..." />
               ) : null}
 
-              <div className="flex justify-end rounded-lg border border-slate-200 bg-white p-3 text-sm font-semibold">
-                <DownloadReportButton
-                  budgetRupees={activeBudget}
-                  result={reportIsCurrent ? simulation : null}
-                  projects={{
-                    dataset_version: simulation.dataset_version,
-                    synthetic_data: simulation.synthetic_data,
-                    projects,
-                  }}
-                  loading={isLoading}
-                />
-              </div>
+              <section id="comparison" aria-labelledby="comparison-heading" className="scroll-mt-4">
+                <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <h2 id="comparison-heading" className="text-2xl font-extrabold tracking-tight text-[#12284c]">
+                      Compare funding plans
+                    </h2>
+                    <p className="mt-1 text-sm text-slate-600">
+                      Budget {formatRupeesCompact(activeBudget)}
+                    </p>
+                  </div>
+                  <DownloadReportButton
+                    budgetRupees={activeBudget}
+                    result={reportIsCurrent ? simulation : null}
+                    projects={{
+                      dataset_version: simulation.dataset_version,
+                      synthetic_data: simulation.synthetic_data,
+                      projects,
+                    }}
+                    loading={isLoading}
+                    unavailableReason={apiError ? "Retry the simulation to download an updated report." : "Run the edited budget to download its report."}
+                  />
+                </div>
 
-              <div className="grid gap-5 lg:grid-cols-2">
-                <PlanCard
-                  title="Requests-Based Plan"
-                  subtitle="Prioritizes resident requests"
-                  policyKind="requests"
-                  plan={simulation.requests_plan}
-                  budgetRupees={activeBudget}
-                  projectsById={projectsById}
-                  onInspectEvidence={handleInspectEvidence}
-                />
+                <div className="grid gap-5 lg:grid-cols-2">
+                  <PlanCard
+                    title="Requests-Based Plan"
+                    subtitle="Prioritizes resident requests"
+                    policyKind="requests"
+                    plan={simulation.requests_plan}
+                    budgetRupees={activeBudget}
+                    projectsById={projectsById}
+                    onInspectEvidence={handleInspectEvidence}
+                  />
 
-                <PlanCard
-                  title="Need-Based Plan"
-                  subtitle="Prioritizes severity and investment gaps"
-                  policyKind="need"
-                  plan={simulation.need_plan}
-                  budgetRupees={activeBudget}
-                  projectsById={projectsById}
-                  onInspectEvidence={handleInspectEvidence}
-                />
-              </div>
+                  <PlanCard
+                    title="Need-Based Plan"
+                    subtitle="Prioritizes severity and investment gaps"
+                    policyKind="need"
+                    plan={simulation.need_plan}
+                    budgetRupees={activeBudget}
+                    projectsById={projectsById}
+                    onInspectEvidence={handleInspectEvidence}
+                  />
+                </div>
+                <nav aria-label="Explore the results" className="mt-4 flex flex-wrap gap-x-5 gap-y-3 text-sm font-semibold text-[#163663]">
+                  <a className="rounded underline underline-offset-4 focus-visible:outline-2" href="#trade-offs">See funding trade-offs</a>
+                  <a className="rounded underline underline-offset-4 focus-visible:outline-2" href="#proposal-evidence-panel">See project evidence</a>
+                </nav>
+              </section>
 
-              <EvidencePanel
-                projects={projects}
-                needsReview={simulation.needs_review}
-                syntheticData={simulation.synthetic_data}
-                requestsIds={simulation.requests_plan.selected_ids}
-                needIds={simulation.need_plan.selected_ids}
-                clearHighlight={() => setHighlightedProjectId(null)}
-                highlightedProjectId={highlightedProjectId}
-              />
-
-              <div className="grid gap-5 lg:grid-cols-12">
-                <div className="min-w-0 space-y-4 lg:col-span-8">
+              <section id="trade-offs" aria-labelledby="trade-offs-heading" className="scroll-mt-4">
+                <h2 id="trade-offs-heading" className="mb-3 text-lg font-bold tracking-tight text-[#12284c]">
+                  Funding trade-offs
+                </h2>
+                <div className="grid min-w-0 gap-4 lg:grid-cols-2">
                   <ExclusionExplanation
                     exclusions={simulation.need_plan.exclusions}
                     selectedIds={simulation.need_plan.selected_ids}
@@ -344,52 +346,17 @@ export function CivicBalanceDashboard() {
                     />
                   )}
                 </div>
+              </section>
 
-                <aside className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-sm lg:col-span-4">
-                  <div className="flex items-center gap-2">
-                    <BarChart3
-                      className="h-4 w-4 text-[#163663]"
-                      aria-hidden="true"
-                    />
-                    <h3 className="text-base font-bold text-[#12284c]">
-                      Key Insights
-                    </h3>
-                  </div>
-
-                  <ul className="mt-4 space-y-3.5 text-xs leading-relaxed text-slate-700 sm:text-sm">
-                    <li className="flex items-start gap-2.5">
-                      <CheckCircle2
-                        className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
-                        aria-hidden="true"
-                      />
-                      <span>
-                        Requests plan: {simulation.requests_plan.score} resident requests.
-                        Need plan: {simulation.need_plan.score} need points.
-                      </span>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <CheckCircle2
-                        className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
-                        aria-hidden="true"
-                      />
-                      <span>
-                        Both plans use the same {formatRupeesCompact(activeBudget)} budget ceiling.
-                      </span>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <CheckCircle2
-                        className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
-                        aria-hidden="true"
-                      />
-                      <span>
-                        {simulation.needs_review.length > 0
-                          ? `${simulation.needs_review.length} proposal withheld for Needs review.`
-                          : `${simulation.need_plan.selected_ids.length} of ${projects.length} proposals funded within ${formatRupeesCompact(activeBudget)}.`}
-                      </span>
-                    </li>
-                  </ul>
-                </aside>
-              </div>
+              <EvidencePanel
+                projects={projects}
+                needsReview={simulation.needs_review}
+                syntheticData={simulation.synthetic_data}
+                requestsIds={simulation.requests_plan.selected_ids}
+                needIds={simulation.need_plan.selected_ids}
+                clearHighlight={() => setHighlightedProjectId(null)}
+                highlightedProjectId={highlightedProjectId}
+              />
             </>
           ) : null}
         </main>

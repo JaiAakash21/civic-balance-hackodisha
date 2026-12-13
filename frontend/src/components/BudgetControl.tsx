@@ -36,6 +36,7 @@ export function BudgetControl({
 
   return (
     <section
+      id="budget"
       aria-labelledby="budget-control-heading"
       className="rounded-xl border border-slate-200/90 bg-white shadow-sm"
     >
@@ -63,8 +64,9 @@ export function BudgetControl({
                 <button
                   key={preset.value}
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() => onSelectPreset(preset.value)}
-                  className={`tabular-nums rounded-md px-2.5 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163663] ${
+                  className={`min-h-11 tabular-nums rounded-lg px-3.5 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163663] ${
                     isSelected
                       ? "bg-[#163663] text-white"
                       : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
@@ -86,7 +88,7 @@ export function BudgetControl({
             htmlFor="budget-rupees-input"
             className="block text-xs font-semibold text-slate-600"
           >
-            Adjust Budget
+            Custom budget
           </label>
           <div className="mt-1.5 flex flex-col gap-3 sm:flex-row sm:items-start">
             <div className="flex-1">
@@ -127,7 +129,7 @@ export function BudgetControl({
                 </p>
               ) : (
                 <p id="budget-help-text" className="mt-1 text-[11px] text-slate-500">
-                  Enter whole rupees (e.g. 1000000). Negative and decimal values are rejected.
+                  Enter or paste a whole-rupee amount, such as 10,00,000.
                 </p>
               )}
             </div>
