@@ -74,11 +74,15 @@ describe("CivicBalanceDashboard", () => {
 
     expect(within(requestsPlan).getByText("Resident requests")).toBeInTheDocument();
     expect(within(needPlan).getByText("Need points")).toBeInTheDocument();
+    expect(within(needPlan).getByRole("meter")).toHaveAttribute("aria-valuenow", "100");
     expect(screen.getByText("Requests only")).toBeInTheDocument();
     expect(screen.getByText("Need only")).toBeInTheDocument();
     expect(screen.getByText("Both plans")).toBeInTheDocument();
     fireEvent.click(within(requestsPlan).getByRole("button", { name: /Park/i }));
-    expect(screen.getByRole("article", { name: /Park/i })).toHaveFocus();
+    const evidence = screen.getByRole("article", { name: /Park/i });
+    expect(evidence).toHaveFocus();
+    expect(within(evidence).getByText("Households affected")).toBeInTheDocument();
+    expect(within(evidence).getByText("Past investment gap")).toBeInTheDocument();
     const park = screen.getByRole("button", { name: "Hide Details" });
     fireEvent.click(park);
     expect(park).toHaveAttribute("aria-expanded", "false");
@@ -136,10 +140,10 @@ describe("CivicBalanceDashboard", () => {
 
     await waitFor(() => {
       expect(
-        within(requestsPlan).getByText(/None — no eligible proposals fit/i)
+        within(requestsPlan).getByText(/No projects funded/i)
       ).toBeInTheDocument();
       expect(
-        within(needPlan).getByText(/None — no eligible proposals fit/i)
+        within(needPlan).getByText(/No projects funded/i)
       ).toBeInTheDocument();
     });
   });
@@ -368,7 +372,7 @@ describe("CivicBalanceDashboard", () => {
 
     await waitFor(() => {
       expect(
-        within(needPlan).getByText(/None — no eligible proposals fit/i)
+        within(needPlan).getByText(/No projects funded/i)
       ).toBeInTheDocument();
     });
 
@@ -378,7 +382,7 @@ describe("CivicBalanceDashboard", () => {
 
     expect(within(needPlan).queryByText("94")).not.toBeInTheDocument();
     expect(
-      within(needPlan).getByText(/None — no eligible proposals fit/i)
+      within(needPlan).getByText(/No projects funded/i)
     ).toBeInTheDocument();
   });
 });
