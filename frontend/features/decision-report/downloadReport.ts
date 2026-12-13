@@ -71,6 +71,7 @@ export function downloadReportPdf(filename: string, markdown: string): void {
         head: [head],
         body,
         startY: y,
+        rowPageBreak: "avoid",
         margin: { top: margin, right: margin, bottom: margin, left: margin },
         theme: "grid",
         styles: {
@@ -104,13 +105,15 @@ export function downloadReportPdf(filename: string, markdown: string): void {
     const fontSize = heading ? (heading[1].length === 1 ? 18 : heading[1].length === 2 ? 13 : 11) : 10;
     const fontStyle = heading ? "bold" : "normal";
     const text = cleanMarkdown(heading ? heading[2] : line.replace(/^-\s+/, "- "));
-    const wrapped = doc.splitTextToSize(text, contentWidth) as string[];
     const lineHeight = fontSize * 1.35;
 
     doc.setFont("helvetica", fontStyle);
     doc.setFontSize(fontSize);
 
-    if (y + wrapped.length * lineHeight > bottom) {
+    const wrapped = doc.splitTextToSize(text, contentWidth) as string[];
+    // Reserve room for the policy summary and both demo tables.
+    const sectionHeight = line === "## Need-based plan" ? 330 : 0;
+    if (y + Math.max(sectionHeight, wrapped.length * lineHeight) > bottom) {
       doc.addPage();
       y = margin;
     }

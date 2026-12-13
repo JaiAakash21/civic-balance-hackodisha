@@ -9,6 +9,9 @@ from pydantic import (
 )
 
 
+from backend.engine import MAX_PROPOSALS
+
+
 # ----------------------------------------
 # Reusable validation types
 # ----------------------------------------
@@ -53,6 +56,7 @@ class SimulationRequest(BaseSchema):
     """Validate the incoming simulation budget."""
 
     budget_rupees: NonNegativeInt = Field(
+        le=9_007_199_254_740_991,  # JavaScript Number.MAX_SAFE_INTEGER
         description="Available municipal budget in Indian rupees",
         examples=[1000000],
     )
@@ -116,7 +120,7 @@ class ProjectDataset(BaseSchema):
     dataset_version: NonEmptyString
     synthetic_data: bool
     currency: Literal["INR"]
-    projects: list[Project]
+    projects: list[Project] = Field(max_length=MAX_PROPOSALS)
 
     @model_validator(mode="after")
     def validate_unique_ids(self):

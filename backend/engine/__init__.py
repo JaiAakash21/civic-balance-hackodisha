@@ -5,6 +5,9 @@ from dataclasses import dataclass
 from itertools import combinations
 
 
+MAX_PROPOSALS = 15
+
+
 _NEED_WEIGHTS = {
     "severity": 10,
     "households_affected": 6,
@@ -58,8 +61,8 @@ def _prepare_projects(
         projects, (str, bytes, bytearray)
     ):
         raise ValueError("projects must be a sequence of project mappings")
-    if len(projects) > 15:
-        raise ValueError("projects must contain at most 15 proposals")
+    if len(projects) > MAX_PROPOSALS:
+        raise ValueError(f"projects must contain at most {MAX_PROPOSALS} proposals")
 
     eligible = []
     needs_review = {}

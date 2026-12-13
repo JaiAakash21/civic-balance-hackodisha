@@ -12,9 +12,10 @@ interface Props {
   projects: ProjectsResponse | null;
   /** True while a new /api/simulate request is in flight. */
   loading?: boolean;
+  unavailableReason?: string;
 }
 
-export default function DownloadReportButton({ budgetRupees, result, projects, loading }: Props) {
+export default function DownloadReportButton({ budgetRupees, result, projects, loading, unavailableReason }: Props) {
   const [error, setError] = useState<string | null>(null);
 
   const ready = !!result && !!projects && !loading;
@@ -38,10 +39,18 @@ export default function DownloadReportButton({ budgetRupees, result, projects, l
 
   return (
     <div>
-      <button type="button" onClick={handleClick} disabled={!ready || !consistent}>
-        {loading ? "Updating…" : "Download PDF"}
+      <button
+        type="button"
+        onClick={handleClick}
+        disabled={!consistent}
+        className="inline-flex min-h-11 items-center rounded-lg border border-[#163663]/30 bg-white px-4 text-sm font-semibold text-[#163663] transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:border-slate-300 disabled:bg-slate-100 disabled:text-slate-600"
+      >
+        {loading ? "Updating report…" : "Download PDF"}
       </button>
-      {error && <p role="alert">{error}</p>}
+      {!loading && !consistent && unavailableReason && (
+        <p className="mt-1 text-xs text-slate-600">{unavailableReason}</p>
+      )}
+      {error && <p role="alert" className="mt-1 text-sm text-rose-700">{error}</p>}
     </div>
   );
 }

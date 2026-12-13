@@ -11,34 +11,36 @@ import {
   Waves,
 } from "lucide-react";
 import type { NeedsReviewItem, Project } from "@/types/civic";
-import { computeNeedScoreBreakdown, formatRupees } from "@/lib/formatting";
+import { computeNeedScoreBreakdown, formatRupees, projectLabel } from "@/lib/formatting";
 
 interface EvidencePanelProps {
   projects: Project[];
   needsReview: NeedsReviewItem[];
   syntheticData: boolean;
-  fundedIds: Set<string>;
+  requestsIds: string[];
+  needIds: string[];
+  clearHighlight: () => void;
   highlightedProjectId: string | null;
 }
 
 function ProjectThumbnail({ projectId }: { projectId: string }) {
-  if (projectId === "park") {
+  if (projectId === "park" || projectId === "P-A-PARK") {
     return (
-      <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-600 via-green-500 to-lime-400 text-white shadow-xs">
-        <Trees className="h-9 w-9 drop-shadow-xs" aria-hidden="true" />
+      <div className="flex h-12 w-12 shrink-0 xl:h-14 xl:w-14 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-600 via-green-500 to-lime-400 text-white shadow-xs">
+        <Trees className="h-6 w-6 drop-shadow-xs" aria-hidden="true" />
       </div>
     );
   }
-  if (projectId === "drain") {
+  if (projectId === "drain" || projectId === "P-B-DRAIN") {
     return (
-      <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-slate-700 via-sky-700 to-cyan-500 text-white shadow-xs">
-        <Waves className="h-9 w-9 drop-shadow-xs" aria-hidden="true" />
+      <div className="flex h-12 w-12 shrink-0 xl:h-14 xl:w-14 items-center justify-center rounded-lg bg-gradient-to-br from-slate-700 via-sky-700 to-cyan-500 text-white shadow-xs">
+        <Waves className="h-6 w-6 drop-shadow-xs" aria-hidden="true" />
       </div>
     );
   }
   return (
-    <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-slate-900 via-blue-900 to-amber-500 text-white shadow-xs">
-      <Lightbulb className="h-9 w-9 drop-shadow-xs" aria-hidden="true" />
+    <div className="flex h-12 w-12 shrink-0 xl:h-14 xl:w-14 items-center justify-center rounded-lg bg-gradient-to-br from-slate-900 via-blue-900 to-amber-500 text-white shadow-xs">
+      <Lightbulb className="h-6 w-6 drop-shadow-xs" aria-hidden="true" />
     </div>
   );
 }
@@ -47,7 +49,9 @@ export function EvidencePanel({
   projects,
   needsReview,
   syntheticData,
-  fundedIds,
+  requestsIds,
+  needIds,
+  clearHighlight,
   highlightedProjectId,
 }: EvidencePanelProps) {
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
@@ -55,10 +59,11 @@ export function EvidencePanel({
     needsReview.map((item) => [item.project_id, item])
   );
 
-  function toggleExpand(projectId: string) {
+  function toggleExpand(projectId: string, expanded: boolean) {
+    if (highlightedProjectId === projectId) clearHighlight();
     setExpandedIds((prev) => ({
       ...prev,
-      [projectId]: !prev[projectId],
+      [projectId]: !expanded,
     }));
   }
 
@@ -107,23 +112,24 @@ export function EvidencePanel({
         </div>
       ) : null}
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {projects.map((project) => {
           const breakdown = computeNeedScoreBreakdown(project.ratings);
           const reviewItem = reviewByProjectId[project.id];
-          const isFunded = fundedIds.has(project.id);
+          const requests = requestsIds.includes(project.id);
+          const need = needIds.includes(project.id);
           const hasMissingEvidence =
             !project.evidence_notes || !project.evidence_notes.trim();
           const isExpanded =
-            Boolean(expandedIds[project.id]) ||
             highlightedProjectId === project.id ||
-            hasMissingEvidence ||
-            Boolean(reviewItem);
+            (expandedIds[project.id] ?? (hasMissingEvidence || Boolean(reviewItem)));
 
           return (
             <article
               key={project.id}
               id={`evidence-card-${project.id}`}
+              tabIndex={-1}
+              aria-labelledby={`evidence-title-${project.id}`}
               className={`flex flex-col justify-between rounded-xl border bg-white p-4 shadow-sm transition ${
                 highlightedProjectId === project.id
                   ? "border-[#163663] ring-2 ring-[#163663]/20"
@@ -135,17 +141,17 @@ export function EvidencePanel({
                   <ProjectThumbnail projectId={project.id} />
 
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-sm font-bold text-slate-950">
-                        {project.ward} – {project.title}
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <h3 id={`evidence-title-${project.id}`} className="text-sm font-bold text-slate-950">
+                        {projectLabel(project)}
                       </h3>
                       {reviewItem ? (
                         <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
                           Needs review
                         </span>
-                      ) : isFunded ? (
+                      ) : requests || need ? (
                         <span className="shrink-0 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
-                          Funded
+                          {requests && need ? "Both plans" : requests ? "Requests only" : "Need only"}
                         </span>
                       ) : (
                         <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
@@ -174,15 +180,20 @@ export function EvidencePanel({
                 </div>
 
                 {isExpanded ? (
-                  <div className="mt-3.5 space-y-2 border-t border-slate-100 pt-3 text-xs">
+                  <div id={`evidence-details-${project.id}`} className="mt-3.5 space-y-3 border-t border-slate-100 pt-3 text-sm">
                     {breakdown ? (
-                      <p className="tabular-nums font-mono text-[11px] text-slate-600">
-                        10×{project.ratings.severity} ({breakdown.severityWeighted}
-                        ) + 6×{project.ratings.households_affected} (
-                        {breakdown.householdsWeighted}) + 4×
-                        {project.ratings.prior_investment_gap} (
-                        {breakdown.gapWeighted}) = {breakdown.total}
-                      </p>
+                      <dl aria-label="Need score breakdown" className="divide-y divide-slate-200 rounded-lg bg-slate-50 px-3 text-xs text-slate-700">
+                        {[
+                          { label: "Severity", rating: project.ratings.severity, weight: 10, points: breakdown.severityWeighted },
+                          { label: "Households affected", rating: project.ratings.households_affected, weight: 6, points: breakdown.householdsWeighted },
+                          { label: "Past investment gap", rating: project.ratings.prior_investment_gap, weight: 4, points: breakdown.gapWeighted },
+                        ].map(({ label, rating, weight, points }) => (
+                          <div key={label} className="flex flex-wrap justify-between gap-x-2 gap-y-1 py-2">
+                            <dt className="font-medium">{label}</dt>
+                            <dd className="tabular-nums">{rating} × {weight} = <strong>{points}</strong></dd>
+                          </div>
+                        ))}
+                      </dl>
                     ) : (
                       <p className="font-medium text-amber-800">
                         Missing rating fields; withheld until reviewed.
@@ -204,8 +215,10 @@ export function EvidencePanel({
 
               <button
                 type="button"
-                onClick={() => toggleExpand(project.id)}
-                className="mt-3 flex w-full items-center justify-center gap-1 border-t border-slate-100 pt-2.5 text-xs font-semibold text-slate-600 transition hover:text-[#163663]"
+                aria-expanded={isExpanded}
+                aria-controls={isExpanded ? `evidence-details-${project.id}` : undefined}
+                onClick={() => toggleExpand(project.id, isExpanded)}
+                className="mt-3 flex min-h-11 w-full items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 text-sm font-semibold text-[#163663] transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 <span>{isExpanded ? "Hide Details" : "View Details"}</span>
                 {isExpanded ? (

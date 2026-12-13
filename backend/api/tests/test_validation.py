@@ -16,7 +16,7 @@ def test_valid_budget(budget):
 
 @pytest.mark.parametrize(
     "budget",
-    [-1, -5000, 100.50, 100.0, "1000000", True, False, None],
+    [2**53, -1, -5000, 100.50, 100.0, "1000000", True, False, None],
 )
 def test_invalid_budget(budget):
     with pytest.raises(ValidationError):

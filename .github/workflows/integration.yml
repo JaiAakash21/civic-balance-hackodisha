@@ -1,7 +1,7 @@
 name: CIVIC-BALANCE integration
 on:
   push:
-    branches: [main, integration/hackodisha]
+    branches: [main, integration/hackodisha, release/hackodisha]
   pull_request:
     branches: [main]
 
@@ -10,17 +10,17 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
-          python-version: "3.11"
-      - uses: actions/setup-node@v4
+          python-version: "3.11.9"
+      - uses: actions/setup-node@v6
         with:
-          node-version: "24"
+          node-version: "24.15.0"
       - name: Test API and allocation engine
         run: |
           python -m pip install -r backend/api/requirements.txt
@@ -30,6 +30,8 @@ jobs:
         run: |
           npm ci --legacy-peer-deps
           npm test
+          npm run lint
+          npm run typecheck
           NEXT_PUBLIC_DISABLE_SAMPLE_FALLBACK=true npm run build
       - name: Verify the exported dashboard and real API
         run: |
@@ -57,4 +59,25 @@ jobs:
                   for policy, projects in expected.items():
                       assert result[policy]["selected_ids"] == projects
               assert result == example["response"]
+          PY
+
+  hosted-api:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Verify Vercel entry point and dataset
+        run: |
+          python -m pip install -r requirements.txt pytest httpx
+          python -m pytest -q backend
+          python - <<'PY'
+          from fastapi.testclient import TestClient
+          from api.index import app
+          with TestClient(app) as client:
+              assert client.get("/api/health").json()["mode"] == "engine"
+              assert client.get("/api/projects").json()["synthetic_data"]
+              result = client.post("/api/simulate", json={"budget_rupees": 1000000}).json()
+              assert (result["requests_plan"]["score"], result["need_plan"]["score"]) == (105, 144)
           PY

@@ -1,7 +1,7 @@
-import React from "react";
-import { ChevronUp, Lightbulb } from "lucide-react";
+import React, { useId, useState } from "react";
+import { Lightbulb } from "lucide-react";
 import type { Exclusion, PolicyKind, Project } from "@/types/civic";
-import { formatRupees, getExclusionReasonLabel } from "@/lib/formatting";
+import { formatRupees, projectLabel } from "@/lib/formatting";
 
 interface ExclusionExplanationProps {
   exclusions: Exclusion[];
@@ -23,7 +23,11 @@ export function ExclusionExplanation({
   const unitLabel = policyKind === "need" ? "need pts" : "requests";
   const policyTitle = policyKind === "need" ? "Need Policy" : "Requests Policy";
 
-  if (exclusions.length === 0) {
+  const selectId = useId();
+  const [selectedExclusion, setSelectedExclusion] = useState<string | null>(null);
+  const primary = exclusions.find((item) => item.project_id === selectedExclusion) ?? exclusions[0];
+
+  if (!primary) {
     return (
       <section className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-sm">
         <h3 className="text-base font-bold text-[#12284c]">
@@ -37,10 +41,9 @@ export function ExclusionExplanation({
     );
   }
 
-  const primary = exclusions[0];
   const primaryProject = projectsById[primary.project_id];
   const primaryTitle = primaryProject
-    ? `${primaryProject.ward} – ${primaryProject.title}`
+    ? projectLabel(primaryProject)
     : primary.project_id;
   const primaryShortName = primaryProject
     ? primaryProject.title
@@ -55,10 +58,29 @@ export function ExclusionExplanation({
 
   return (
     <section
-      aria-label="Exclusion explanation"
+      aria-label={policyKind === "need" ? "Exclusion explanation" : "Requests exclusion explanation"}
       className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-sm"
     >
-      <div className="flex items-start justify-between gap-3">
+      {exclusions.length > 1 && (
+        <div className="mb-4">
+          <label htmlFor={selectId} className="block text-sm font-semibold text-slate-700">
+            Excluded project <span className="font-normal">({policyTitle})</span>
+          </label>
+          <select
+            id={selectId}
+            value={primary.project_id}
+            onChange={(event) => setSelectedExclusion(event.target.value)}
+            className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163663]"
+          >
+            {exclusions.map(({ project_id }) => (
+              <option key={project_id} value={project_id}>
+                {projectsById[project_id]?.title ?? project_id}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      <div aria-live="polite">
         <div>
           <h3 className="text-base font-bold text-[#12284c]">
             Why was {primaryTitle} excluded under {policyTitle}?
@@ -67,6 +89,12 @@ export function ExclusionExplanation({
             <p className="mt-1 text-sm text-slate-600">
               Excluded because {formatRupees(primary.cost_rupees)} exceeds the{" "}
               {formatRupees(budgetRupees)} budget ceiling.
+            </p>
+          ) : primary.reason === "higher_spend" || primary.reason === "project_id_tiebreak" ? (
+            <p className="mt-1 text-sm text-slate-600">
+              Both plans have the same score. {primary.reason === "higher_spend"
+                ? "The winning plan spends less."
+                : "Both plans spend the same amount. The sorted project IDs break the tie."}
             </p>
           ) : primary.alternative && primary.score_loss !== undefined ? (
             <p className="mt-1 text-sm text-slate-600">
@@ -78,13 +106,13 @@ export function ExclusionExplanation({
             </p>
           ) : null}
         </div>
-        <ChevronUp className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
       </div>
 
       {primary.alternative && primary.score_loss !== undefined ? (
-        <div className="mt-4 grid gap-4 md:grid-cols-12">
-          <div className="overflow-hidden rounded-lg border border-slate-200 md:col-span-9">
-            <table className="w-full text-left text-xs sm:text-sm">
+        <div className="mt-4 space-y-3">
+          <div className="overflow-x-auto rounded-lg border border-slate-200">
+            <table className="w-full text-left text-xs sm:text-sm"
+              aria-label={`Plan comparison for ${primaryShortName}`}>
               <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
                 <tr>
                   <th className="px-3.5 py-2.5 font-semibold">Plan</th>
@@ -126,45 +154,18 @@ export function ExclusionExplanation({
             </table>
           </div>
 
-          <div className="flex flex-col items-center justify-center rounded-lg border border-rose-100 bg-rose-50/80 px-4 py-3 text-center md:col-span-3">
+          <div className="flex flex-wrap items-baseline gap-2 rounded-lg bg-slate-50 px-4 py-2">
             <span className="text-xs font-medium text-slate-600">
               Difference
             </span>
-            <span className="tabular-nums mt-1 text-3xl font-extrabold text-rose-800">
+            <span className="tabular-nums text-lg font-bold text-slate-950">
               {primary.score_loss}
             </span>
-            <span className="text-xs font-semibold text-rose-800">
-              points
+            <span className="text-xs font-semibold text-slate-600">
+              {policyKind === "need" ? "points" : "requests"}
             </span>
           </div>
         </div>
-      ) : null}
-
-      {exclusions.length > 1 ? (
-        <ul className="mt-4 space-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-600">
-          {exclusions.slice(1).map((ex) => {
-            const p = projectsById[ex.project_id];
-            return (
-              <li
-                key={ex.project_id}
-                className="flex flex-wrap items-center justify-between gap-2"
-              >
-                <span>
-                  <strong className="text-slate-800">
-                    {p ? `${p.ward} – ${p.title}` : ex.project_id}
-                  </strong>{" "}
-                  ({formatRupees(ex.cost_rupees)})
-                </span>
-                <span className="rounded bg-amber-50 px-2 py-0.5 font-medium text-amber-900">
-                  {getExclusionReasonLabel(ex.reason)}
-                  {ex.score_loss !== undefined
-                    ? ` · −${ex.score_loss} ${unitLabel}`
-                    : ""}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
       ) : null}
 
       <div className="mt-4 flex items-center gap-2.5 rounded-lg border border-amber-200/70 bg-amber-50/80 px-3.5 py-2.5 text-xs font-medium text-slate-800">
@@ -173,8 +174,7 @@ export function ExclusionExplanation({
           aria-hidden="true"
         />
         <span>
-          This is a trade-off between addressing urgent flood-risk needs and
-          including a high-request proposal.
+          Each alternative uses the same budget and is scored under the same policy.
         </span>
       </div>
     </section>

@@ -65,6 +65,15 @@ def test_duplicate_project_ids():
         ProjectDataset.model_validate(data)
 
 
+def test_dataset_rejects_more_proposals_than_engine_can_allocate():
+    data = load_projects().model_dump()
+    proposal = data["projects"][0]
+    data["projects"] = [dict(proposal, id=f"proposal-{index}") for index in range(16)]
+
+    with pytest.raises(ValidationError):
+        ProjectDataset.model_validate(data)
+
+
 def test_negative_project_cost():
     project = load_projects().projects[0].model_dump()
 

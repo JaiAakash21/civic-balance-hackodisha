@@ -14,6 +14,15 @@ describe("validateBudgetInput", () => {
     });
   });
 
+  it("accepts pasted rupee amounts with valid grouping", () => {
+    for (const value of ["₹ 10,00,000", "1,000,000", "10,00,000"]) {
+      expect(validateBudgetInput(value)).toEqual({ valid: true, budgetRupees: 1_000_000 });
+    }
+    for (const value of ["10,0,000", "1,,000", "10,00,000.50"]) {
+      expect(validateBudgetInput(value).valid).toBe(false);
+    }
+  });
+
   it("rejects negative budgets", () => {
     const result = validateBudgetInput("-500");
     expect(result.valid).toBe(false);
